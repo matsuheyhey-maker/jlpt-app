@@ -70,7 +70,7 @@ exports.handler = async function(event) {
 JSON配列のみ出力:[{"lv":"N4/N3/N2","g":"文字・語彙/文法/読解/聴解","item":"具体的な構成要素名","q":"問題文","audio":"聴解のみ会話文、他は空文字","dict":[{"w":"漢字語","r":"よみ","m":"意味"}],"o":["選択肢1","選択肢2","選択肢3","選択肢4"],"a":0,"e":"丁寧な解説"}]`;
     }
 
-    const response = await fetch(url, {
+    const res = await fetch(url, {
       method: "POST", headers: headers,
       body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
     });
