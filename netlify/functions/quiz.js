@@ -1,5 +1,5 @@
 exports.handler = async function(event) {
-  const apiKey = (process.env.GEMINI_API_KEY || "").trim();
+  const apiKey = (process.env.GEMINI_API_KEY || "").replace(/\s+/g, "");
   if (!apiKey) {
     return { statusCode: 500, body: JSON.stringify({ error: "APIキーが設定されていません" }) };
   }
@@ -7,7 +7,11 @@ exports.handler = async function(event) {
   try {
     const body = JSON.parse(event.body || "{}");
     const action = body.action || "generate";
-    const url = "https://googleapis.com" + apiKey;
+    const url = "https://googleapis.com";
+    const headers = {
+      "Content-Type": "application/json",
+      "x-goog-api-key": apiKey
+    };
 
     if (action === "ask") {
       const askPrompt = `あなたは優しい日本語教師です。学生が次のJLPT問題で間違えました。
@@ -16,7 +20,7 @@ exports.handler = async function(event) {
 正しい答え：${body.correct}
 「なぜ『${body.wrong}』ではダメなのか」を、やさしい日本語で3〜4行で簡潔に説明してください。`;
       const res = await fetch(url, {
-        method: "POST", headers: { "Content-Type": "application/json" },
+        method: "POST", headers: headers,
         body: JSON.stringify({ contents: [{ parts: [{ text: askPrompt }] }] })
       });
       const data = await res.json();
@@ -27,7 +31,7 @@ exports.handler = async function(event) {
     if (action === "translate") {
       const transPrompt = `次の日本語の解説文を自然な「${body.lang}」に翻訳してください。翻訳文のみ出力。\n\n${body.text}`;
       const res = await fetch(url, {
-        method: "POST", headers: { "Content-Type": "application/json" },
+        method: "POST", headers: headers,
         body: JSON.stringify({ contents: [{ parts: [{ text: transPrompt }] }] })
       });
       const data = await res.json();
@@ -67,7 +71,7 @@ JSON配列のみ出力:[{"lv":"N4/N3/N2","g":"文字・語彙/文法/読解/聴�
     }
 
     const response = await fetch(url, {
-      method: "POST", headers: { "Content-Type": "application/json" },
+      method: "POST", headers: headers,
       body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
     });
     const data = await response.json();
