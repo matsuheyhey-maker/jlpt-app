@@ -1,5 +1,5 @@
 exports.handler = async function(event) {
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = (process.env.GEMINI_API_KEY || "").trim();
   if (!apiKey) {
     return { statusCode: 500, body: JSON.stringify({ error: "APIキーが設定されていません" }) };
   }
@@ -78,6 +78,6 @@ JSON配列のみ出力:[{"lv":"N4/N3/N2","g":"文字・語彙/文法/読解/聴�
 
     return { statusCode: 200, headers: { "Content-Type": "application/json" }, body: cleanJson };
   } catch (err) {
-    return { statusCode: 500, body: JSON.stringify({ error: err.message }) };
+    return { statusCode: 500, body: JSON.stringify({ error: err.message + (err.cause ? " (" + err.cause.message + ")" : "") }) };
   }
 };
