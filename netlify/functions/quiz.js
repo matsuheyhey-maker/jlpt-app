@@ -74,7 +74,7 @@ JSON配列のみ出力:[{"lv":"N4/N3/N2","g":"文字・語彙/文法/読解/聴�
       method: "POST", headers: headers,
       body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
     });
-    const data = await response.json();
+    const data = await res.json();
     if (data.error) throw new Error(data.error.message);
 
     const rawText = data.candidates.at(0).content.parts.at(0).text;
