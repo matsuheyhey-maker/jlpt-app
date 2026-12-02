@@ -7,45 +7,38 @@ exports.handler = async function(event) {
   try {
     const body = JSON.parse(event.body || "{}");
     const action = body.action || "generate";
-
-    // URLにキーを混ぜず、必ず x-goog-api-key ヘッダーで安全に送信
-    const urls = [
-      "https://googleapis.com",
-      "https://googleapis.com",
-      "https://googleapis.com"
-    ];
+    const url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent";
 
     async function callGemini(textPrompt) {
-      let lastErr = "";
-      for (const url of urls) {
-        try {
-          const res = await fetch(url, {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "x-goog-api-key": apiKey
-            },
-            body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: textPrompt }] }] })
-          });
-          const rawText = await res.text();
-          let data;
-          try {
-            data = JSON.parse(rawText);
-          } catch (e) {
-            lastErr = `HTTP ${res.status} (${url.split('/')[2]})`;
-            continue;
-          }
-          if (data.error) {
-            lastErr = `${data.error.message} (${url.split('/')[2]})`;
-            continue;
-          }
-          const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
-          if (text) return text;
-        } catch (e) {
-          lastErr = `${e.message} (${url.split('/')[2]})`;
-        }
+      const res = await fetch(url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-goog-api-key": apiKey
+        },
+        body: JSON.stringify({
+          contents: [
+            {
+              parts: [
+                {
+                  text: textPrompt
+                }
+              ]
+            }
+          ]
+        })
+      });
+      const rawText = await res.text();
+      let data;
+      try {
+        data = JSON.parse(rawText);
+      } catch (e) {
+        throw new Error(`HTTP ${res.status}: ${rawText.slice(0, 120)}`);
       }
-      throw new Error(lastErr);
+      if (data.error) {
+        throw new Error(data.error.message || JSON.stringify(data.error));
+      }
+      return data.candidates[0].content.parts[0].text;
     }
 
     if (action === "ask") {
