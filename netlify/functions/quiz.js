@@ -8,40 +8,23 @@ exports.handler = async function(event) {
     const body = JSON.parse(event.body || "{}");
     const action = body.action || "generate";
 
-    // AQ.形式(Vertex AI Express)は ?key= 方式、AIzaSy形式は generativelanguage 方式で確実に接続
-    const endpoints = apiKey.startsWith("AQ.")
-      ? [
-          {
-            url: "https://googleapis.com" + encodeURIComponent(apiKey),
-            headers: { "Content-Type": "application/json" }
-          },
-          {
-            url: "https://googleapis.com" + encodeURIComponent(apiKey),
-            headers: { "Content-Type": "application/json" }
-          },
-          {
-            url: "https://googleapis.com" + encodeURIComponent(apiKey),
-            headers: { "Content-Type": "application/json" }
-          }
-        ]
-      : [
-          {
-            url: "https://googleapis.com" + encodeURIComponent(apiKey),
-            headers: { "Content-Type": "application/json" }
-          },
-          {
-            url: "https://googleapis.com" + encodeURIComponent(apiKey),
-            headers: { "Content-Type": "application/json" }
-          }
-        ];
+    // URLにキーを混ぜず、必ず x-goog-api-key ヘッダーで安全に送信
+    const urls = [
+      "https://googleapis.com",
+      "https://googleapis.com",
+      "https://googleapis.com"
+    ];
 
     async function callGemini(textPrompt) {
       let lastErr = "";
-      for (const ep of endpoints) {
+      for (const url of urls) {
         try {
-          const res = await fetch(ep.url, {
+          const res = await fetch(url, {
             method: "POST",
-            headers: ep.headers,
+            headers: {
+              "Content-Type": "application/json",
+              "x-goog-api-key": apiKey
+            },
             body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: textPrompt }] }] })
           });
           const rawText = await res.text();
@@ -49,20 +32,20 @@ exports.handler = async function(event) {
           try {
             data = JSON.parse(rawText);
           } catch (e) {
-            lastErr = `HTTP ${res.status}`;
+            lastErr = `HTTP ${res.status} (${url.split('/')[2]})`;
             continue;
           }
           if (data.error) {
-            lastErr = data.error.message || JSON.stringify(data.error);
+            lastErr = `${data.error.message} (${url.split('/')[2]})`;
             continue;
           }
           const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
           if (text) return text;
         } catch (e) {
-          lastErr = e.message;
+          lastErr = `${e.message} (${url.split('/')[2]})`;
         }
       }
-      throw new Error("APIエラー: " + lastErr);
+      throw new Error(lastErr);
     }
 
     if (action === "ask") {
