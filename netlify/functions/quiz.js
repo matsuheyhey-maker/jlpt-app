@@ -7,32 +7,40 @@ exports.handler = async function(event) {
   try {
     const body = JSON.parse(event.body || "{}");
     const action = body.action || "generate";
-    const url = "https://googleapis.com";
-    const headers = {
-      "Content-Type": "application/json",
-      "x-goog-api-key": apiKey
-    };
+
+    // AQ.形式の新キーと従来のAIzaSy形式の両方に自動対応
+    const isNewKey = apiKey.startsWith("AQ.");
+    const url = isNewKey
+      ? "https://googleapis.com" + apiKey
+      : "https://googleapis.com" + apiKey;
+
+    async function callGemini(textPrompt) {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: textPrompt }] }] })
+      });
+      const rawText = await res.text();
+      let data;
+      try {
+        data = JSON.parse(rawText);
+      } catch (e) {
+        throw new Error(`HTTP ${res.status}: ${rawText.slice(0, 120)}`);
+      }
+      if (data.error) throw new Error(data.error.message || JSON.stringify(data.error));
+      return data.candidates.at(0).content.parts.at(0).text;
+    }
 
     if (action === "ask") {
       const askPrompt = `日本語教師として、次のJLPT問題で「${body.wrong}」が不正解で「${body.correct}」が正解になる理由を、やさしい日本語で3行以内で簡潔に説明してください。\n問題：${body.q}`;
-      const res = await fetch(url, {
-        method: "POST", headers: headers,
-        body: JSON.stringify({ contents: [{ parts: [{ text: askPrompt }] }] })
-      });
-      const data = await res.json();
-      if (data.error) throw new Error(data.error.message);
-      return { statusCode: 200, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: data.candidates.at(0).content.parts.at(0).text }) };
+      const reply = await callGemini(askPrompt);
+      return { statusCode: 200, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: reply }) };
     }
 
     if (action === "translate") {
       const transPrompt = `次の解説文を自然な「${body.lang}」に翻訳してください。翻訳文のみ出力。\n\n${body.text}`;
-      const res = await fetch(url, {
-        method: "POST", headers: headers,
-        body: JSON.stringify({ contents: [{ parts: [{ text: transPrompt }] }] })
-      });
-      const data = await res.json();
-      if (data.error) throw new Error(data.error.message);
-      return { statusCode: 200, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: data.candidates.at(0).content.parts.at(0).text }) };
+      const reply = await callGemini(transPrompt);
+      return { statusCode: 200, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: reply }) };
     }
 
     let prompt = "";
@@ -51,18 +59,11 @@ exports.handler = async function(event) {
       prompt = `JLPT対策4択問題を3問作成。レベル「${lv}」、出題項目「${gn}」。★並べ替えや情報検索ポスター、聴解(男：〜 女：〜)も対象なら再現。難しい漢字に(ふりがな)付与。JSON配列のみ出力:[{"lv":"N4/N3/N2","g":"文字・語彙/文法/読解/聴解","item":"出題項目名","q":"問題文","audio":"","dict":[{"w":"漢字語","r":"よみ","m":"意味"}],"o":["選択肢1","選択肢2","選択肢3","選択肢4"],"a":0,"e":"簡潔な解説"}]`;
     }
 
-    const res = await fetch(url, {
-      method: "POST", headers: headers,
-      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
-    });
-    const data = await res.json();
-    if (data.error) throw new Error(data.error.message);
-
-    const rawText = data.candidates.at(0).content.parts.at(0).text;
-    const cleanJson = rawText.replace(/```json|```/g, "").trim();
+    const rawOutput = await callGemini(prompt);
+    const cleanJson = rawOutput.replace(/```json|```/g, "").trim();
 
     return { statusCode: 200, headers: { "Content-Type": "application/json" }, body: cleanJson };
   } catch (err) {
-    return { statusCode: 500, body: JSON.stringify({ error: err.message }) };
+    return { statusCode: 500, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ error: err.message }) };
   }
 };
