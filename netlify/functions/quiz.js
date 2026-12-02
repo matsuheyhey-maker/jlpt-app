@@ -8,26 +8,30 @@ exports.handler = async function(event) {
     const body = JSON.parse(event.body || "{}");
     const action = body.action || "generate";
 
-    // AQ.形式の新キー(Vertex AI Express)と従来のAIzaSy形式のどちらでも通るよう順番に試行
+    // AQ.形式(Vertex AI Express)は ?key= 方式、AIzaSy形式は generativelanguage 方式で確実に接続
     const endpoints = apiKey.startsWith("AQ.")
       ? [
           {
-            url: "https://googleapis.com",
-            headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey }
+            url: "https://googleapis.com" + encodeURIComponent(apiKey),
+            headers: { "Content-Type": "application/json" }
           },
           {
-            url: "https://googleapis.com",
-            headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey }
+            url: "https://googleapis.com" + encodeURIComponent(apiKey),
+            headers: { "Content-Type": "application/json" }
           },
           {
-            url: "https://googleapis.com",
-            headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey }
+            url: "https://googleapis.com" + encodeURIComponent(apiKey),
+            headers: { "Content-Type": "application/json" }
           }
         ]
       : [
           {
-            url: "https://googleapis.com",
-            headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey }
+            url: "https://googleapis.com" + encodeURIComponent(apiKey),
+            headers: { "Content-Type": "application/json" }
+          },
+          {
+            url: "https://googleapis.com" + encodeURIComponent(apiKey),
+            headers: { "Content-Type": "application/json" }
           }
         ];
 
@@ -45,7 +49,7 @@ exports.handler = async function(event) {
           try {
             data = JSON.parse(rawText);
           } catch (e) {
-            lastErr = `HTTP ${res.status}: ${rawText.slice(0, 100)}`;
+            lastErr = `HTTP ${res.status}`;
             continue;
           }
           if (data.error) {
@@ -55,10 +59,10 @@ exports.handler = async function(event) {
           const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
           if (text) return text;
         } catch (e) {
-          lastErr = e.message + (e.cause ? " (" + e.cause.message + ")" : "");
+          lastErr = e.message;
         }
       }
-      throw new Error("通信詳細: " + lastErr);
+      throw new Error("APIエラー: " + lastErr);
     }
 
     if (action === "ask") {
