@@ -8,27 +8,57 @@ exports.handler = async function(event) {
     const body = JSON.parse(event.body || "{}");
     const action = body.action || "generate";
 
-    // AQ.形式の新キーと従来のAIzaSy形式の両方に自動対応
-    const isNewKey = apiKey.startsWith("AQ.");
-    const url = isNewKey
-      ? "https://googleapis.com" + apiKey
-      : "https://googleapis.com" + apiKey;
+    // AQ.形式の新キー(Vertex AI Express)と従来のAIzaSy形式のどちらでも通るよう順番に試行
+    const endpoints = apiKey.startsWith("AQ.")
+      ? [
+          {
+            url: "https://googleapis.com",
+            headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey }
+          },
+          {
+            url: "https://googleapis.com",
+            headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey }
+          },
+          {
+            url: "https://googleapis.com",
+            headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey }
+          }
+        ]
+      : [
+          {
+            url: "https://googleapis.com",
+            headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey }
+          }
+        ];
 
     async function callGemini(textPrompt) {
-      const res = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: textPrompt }] }] })
-      });
-      const rawText = await res.text();
-      let data;
-      try {
-        data = JSON.parse(rawText);
-      } catch (e) {
-        throw new Error(`HTTP ${res.status}: ${rawText.slice(0, 120)}`);
+      let lastErr = "";
+      for (const ep of endpoints) {
+        try {
+          const res = await fetch(ep.url, {
+            method: "POST",
+            headers: ep.headers,
+            body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: textPrompt }] }] })
+          });
+          const rawText = await res.text();
+          let data;
+          try {
+            data = JSON.parse(rawText);
+          } catch (e) {
+            lastErr = `HTTP ${res.status}: ${rawText.slice(0, 100)}`;
+            continue;
+          }
+          if (data.error) {
+            lastErr = data.error.message || JSON.stringify(data.error);
+            continue;
+          }
+          const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (text) return text;
+        } catch (e) {
+          lastErr = e.message + (e.cause ? " (" + e.cause.message + ")" : "");
+        }
       }
-      if (data.error) throw new Error(data.error.message || JSON.stringify(data.error));
-      return data.candidates.at(0).content.parts.at(0).text;
+      throw new Error("通信詳細: " + lastErr);
     }
 
     if (action === "ask") {
