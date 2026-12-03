@@ -290,13 +290,22 @@
       <button class="btn-outline" onclick="clearWrong()">履歴をリセットする</button>
     </div>
   </div>
-  <!-- 5. 得意・苦手レーダーグラフ分析 -->
+    <!-- 5. 得意・苦手レーダーグラフ分析 -->
   <div id="tab-stats" class="tab-content hidden">
     <div class="card">
       <h2>📊 得意・苦手分野 レーダーチャート</h2>
       <p style="font-size:0.85rem; color:var(--muted); margin-bottom:12px;">
-        これまでの演習結果から、あなたの分野別バランスを自動分析します。
+        これまでの演習結果から、レベル別・分野別のバランスを自動分析します。
       </p>
+      <div class="form-group">
+        <label>表示するレベル</label>
+        <select id="radar-level-filter" onchange="renderRadarChart()">
+          <option value="ALL">全レベル総合（N4〜N2）</option>
+          <option value="N4">JLPT N4 のみ</option>
+          <option value="N3">JLPT N3 のみ</option>
+          <option value="N2">JLPT N2 のみ</option>
+        </select>
+      </div>
       <div style="text-align:center; margin: 10px 0;">
         <canvas id="radar-canvas" width="320" height="320" style="max-width:100%;"></canvas>
       </div>
@@ -304,6 +313,7 @@
       <button class="btn-outline" style="margin-top:12px;" onclick="resetAllStats()">分析データをリセットする</button>
     </div>
   </div>
+
 
   <!-- ローディング表示 -->
   <div id="loading-area" class="card loading-spinner hidden">
@@ -740,7 +750,8 @@
       }
     }
     updateHeaderStats();
-    recordRadarStat(q.g || q.item || "", isCorrect);
+       recordRadarStat(q.g || q.item || "", isCorrect, q.lv || "N3");
+
 
     document.getElementById("exp-text").textContent = q.e || "";
     const dictBox = document.getElementById("dict-box");
@@ -864,34 +875,54 @@
   function closeResult() {
     switchTab(currentMode);
   }
-  let totalRadarStats = JSON.parse(localStorage.getItem("jlpt_radar") || '{"文字・語彙":{"ok":0,"total":0},"文法":{"ok":0,"total":0},"読解":{"ok":0,"total":0},"聴解":{"ok":0,"total":0},"応用・総合":{"ok":0,"total":0}}');
+    const emptyCats = () => ({
+    "文字・語彙": { ok: 0, total: 0 },
+    "文法": { ok: 0, total: 0 },
+    "読解": { ok: 0, total: 0 },
+    "聴解": { ok: 0, total: 0 },
+    "応用・総合": { ok: 0, total: 0 }
+  });
 
-  function recordRadarStat(genre, isCorrect) {
+  let levelRadarStats = JSON.parse(localStorage.getItem("jlpt_radar_v2") || "null") || {
+    ALL: emptyCats(), N4: emptyCats(), N3: emptyCats(), N2: emptyCats()
+  };
+
+  function recordRadarStat(genre, isCorrect, levelStr) {
     let cat = "応用・総合";
     if (/文字|語彙|漢字|表記|語形成|文脈|言い換え|用法/.test(genre)) cat = "文字・語彙";
     else if (/文法|組み立て/.test(genre)) cat = "文法";
     else if (/読解|内容理解|統合|情報検索/.test(genre)) cat = "読解";
     else if (/聴解|課題|ポイント|概要|発話|即時/.test(genre)) cat = "聴解";
 
-    totalRadarStats[cat].total++;
-    if (isCorrect) totalRadarStats[cat].ok++;
-    if (cat !== "応用・総合") {
-      totalRadarStats["応用・総合"].total++;
-      if (isCorrect) totalRadarStats["応用・総合"].ok++;
-    }
-    localStorage.setItem("jlpt_radar", JSON.stringify(totalRadarStats));
+    const lvMatch = (levelStr || "").toUpperCase().match(/N[234]/);
+    const targetLevels = lvMatch ? ["ALL", lvMatch[0]] : ["ALL"];
+
+    targetLevels.forEach(lv => {
+      if (!levelRadarStats[lv]) levelRadarStats[lv] = emptyCats();
+      levelRadarStats[lv][cat].total++;
+      if (isCorrect) levelRadarStats[lv][cat].ok++;
+      if (cat !== "応用・総合") {
+        levelRadarStats[lv]["応用・総合"].total++;
+        if (isCorrect) levelRadarStats[lv]["応用・総合"].ok++;
+      }
+    });
+    localStorage.setItem("jlpt_radar_v2", JSON.stringify(levelRadarStats));
   }
 
   function renderRadarChart() {
     const canvas = document.getElementById("radar-canvas");
     if (!canvas) return;
+    const filterEl = document.getElementById("radar-level-filter");
+    const selLv = filterEl ? filterEl.value : "ALL";
+    const currentStats = levelRadarStats[selLv] || emptyCats();
+
     const ctx = canvas.getContext("2d");
     const w = canvas.width, h = canvas.height;
     const cx = w / 2, cy = h / 2, r = 105;
     ctx.clearRect(0, 0, w, h);
 
     const labels = ["文字・語彙", "文法", "読解", "聴解", "応用・総合"];
-    const rates = labels.map(k => totalRadarStats[k].total > 0 ? totalRadarStats[k].ok / totalRadarStats[k].total : 0);
+    const rates = labels.map(k => currentStats[k].total > 0 ? currentStats[k].ok / currentStats[k].total : 0);
 
     for (let step = 1; step <= 5; step++) {
       ctx.beginPath();
@@ -937,31 +968,34 @@
     ctx.lineWidth = 2.5;
     ctx.stroke();
 
-    const activeCats = ["文字・語彙", "文法", "読解", "聴解"].filter(k => totalRadarStats[k].total > 0);
+    const activeCats = ["文字・語彙", "文法", "読解", "聴解"].filter(k => currentStats[k].total > 0);
     const sumBox = document.getElementById("radar-summary");
+    const lvLabel = selLv === "ALL" ? "全レベル総合" : `JLPT ${selLv}`;
     if (activeCats.length === 0) {
-      sumBox.innerHTML = "まだ解答データがありません。問題を解くとここに得意・苦手分野が表示されます！";
+      sumBox.innerHTML = `【${lvLabel}】の解答データがまだありません。問題を解くとここに得意・苦手分野が表示されます！`;
       return;
     }
-    activeCats.sort((a, b) => (totalRadarStats[b].ok / totalRadarStats[b].total) - (totalRadarStats[a].ok / totalRadarStats[a].total));
+    activeCats.sort((a, b) => (currentStats[b].ok / currentStats[b].total) - (currentStats[a].ok / currentStats[a].total));
     const best = activeCats[0];
     const worst = activeCats[activeCats.length - 1];
-    const bestPct = Math.round((totalRadarStats[best].ok / totalRadarStats[best].total) * 100);
-    const worstPct = Math.round((totalRadarStats[worst].ok / totalRadarStats[worst].total) * 100);
+    const bestPct = Math.round((currentStats[best].ok / currentStats[best].total) * 100);
+    const worstPct = Math.round((currentStats[worst].ok / currentStats[worst].total) * 100);
 
     sumBox.innerHTML = `
+      <div style="font-weight:bold; margin-bottom:8px; color:var(--primary);">【${lvLabel} の分析結果】</div>
       <div style="margin-bottom:6px;">🌟 <strong>一番の得意分野：</strong><span style="color:var(--success); font-weight:bold;">${best}（正答率 ${bestPct}%）</span></div>
       <div>🔥 <strong>重点強化したい苦手分野：</strong><span style="color:var(--danger); font-weight:bold;">${worst}（正答率 ${worstPct}%）</span></div>
     `;
   }
 
   function resetAllStats() {
-    if (confirm("レーダーチャートの学習データをリセットしますか？")) {
-      totalRadarStats = {"文字・語彙":{"ok":0,"total":0},"文法":{"ok":0,"total":0},"読解":{"ok":0,"total":0},"聴解":{"ok":0,"total":0},"応用・総合":{"ok":0,"total":0}};
-      localStorage.setItem("jlpt_radar", JSON.stringify(totalRadarStats));
+    if (confirm("すべてのレベル別レーダーチャートデータをリセットしますか？")) {
+      levelRadarStats = { ALL: emptyCats(), N4: emptyCats(), N3: emptyCats(), N2: emptyCats() };
+      localStorage.setItem("jlpt_radar_v2", JSON.stringify(levelRadarStats));
       renderRadarChart();
     }
   }
+
   renderRadarChart();
 </script>
 </body>
