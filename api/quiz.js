@@ -7,30 +7,40 @@ export default async function handler(req, res) {
   try {
     const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {});
     const action = body.action || "generate";
-    const url = "https://googleapis.com";
+
+    // 利用可能なモデルを順番に試行（モデル名変更による404を完全防止）
+    const models = ["gemini-2.5-flash-lite", "gemini-2.5-flash", "gemini-2.0-flash"];
 
     async function callGemini(textPrompt) {
-      const response = await fetch(url, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-goog-api-key": apiKey
-        },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: textPrompt }] }]
-        })
-      });
-      const rawText = await response.text();
-      let data;
-      try {
-        data = JSON.parse(rawText);
-      } catch (e) {
-        throw new Error(`HTTP ${response.status}: ${rawText.slice(0, 120)}`);
+      let lastError = "";
+      for (const model of models) {
+        const url = `https://googleapis.com{model}:generateContent`;
+        const response = await fetch(url, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-goog-api-key": apiKey
+          },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: textPrompt }] }]
+          })
+        });
+        const rawText = await response.text();
+        let data;
+        try {
+          data = JSON.parse(rawText);
+        } catch (e) {
+          lastError = `HTTP ${response.status} (${model})`;
+          continue;
+        }
+        if (data.error) {
+          lastError = `${data.error.message} (${model})`;
+          continue;
+        }
+        const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (text) return text;
       }
-      if (data.error) {
-        throw new Error(data.error.message || JSON.stringify(data.error));
-      }
-      return data.candidates[0].content.parts[0].text;
+      throw new Error(lastError || "AIからの応答取得に失敗しました");
     }
 
     if (action === "ask") {
