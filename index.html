@@ -601,66 +601,75 @@
     window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
   }
 
-  function speakAudio() {
+    let currentAudioPlayer = null;
+  let audioCache = {};
+
+  function pcmBase64ToWavUrl(base64, sampleRate = 24000) {
+    const binary = atob(base64);
+    const pcmLen = binary.length;
+    const buffer = new ArrayBuffer(44 + pcmLen);
+    const view = new DataView(buffer);
+    const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
+    writeStr(0, "RIFF");
+    view.setUint32(4, 36 + pcmLen, true);
+    writeStr(8, "WAVE");
+    writeStr(12, "fmt ");
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, 1, true);
+    view.setUint32(24, sampleRate, true);
+    view.setUint32(28, sampleRate * 2, true);
+    view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true);
+    writeStr(36, "data");
+    view.setUint32(40, pcmLen, true);
+    const bytes = new Uint8Array(buffer, 44);
+    for (let i = 0; i < pcmLen; i++) bytes[i] = binary.charCodeAt(i);
+    return URL.createObjectURL(new Blob([buffer], { type: "audio/wav" }));
+  }
+
+  async function speakAudio() {
     const q = questions[currentIndex];
     if (!q.audio) return;
-    window.speechSynthesis.cancel();
 
-    function cleanForSpeech(str) {
-      return str
-        .replace(/[一-龠々]+[\(（]([ぁ-んァ-ヶー]+)[\)）]/g, "$1")
-        .replace(/[\(（][^\)）]*[\)）]/g, "")
-        .replace(/\s+/g, " ")
-        .trim();
+    window.speechSynthesis.cancel();
+    if (currentAudioPlayer) {
+      currentAudioPlayer.pause();
+      currentAudioPlayer.currentTime = 0;
     }
 
-    const normalized = q.audio.replace(/\s*(男|男性|男子|男の人|女|女性|女子|女の人)[：:]/g, "\n$1：");
-    const lines = normalized.split(/\n+/).map(l => l.trim()).filter(Boolean);
+    const btn = document.querySelector(".audio-btn");
+    const origText = "🔊 音声を聞く（日本語読み上げ）";
 
-    const voices = window.speechSynthesis.getVoices();
-    const jaVoices = voices.filter(v => v.lang && v.lang.toLowerCase().includes("ja"));
+    try {
+      if (btn) { btn.disabled = true; btn.textContent = "⏳ AI音声を生成中..."; }
 
-    const femaleVoice =
-      jaVoices.find(v => /nanami|google|kyoko|haruka|ayumi/i.test(v.name)) || jaVoices[0];
-    const maleVoice =
-      jaVoices.find(v => /keita|ichiro|otoya/i.test(v.name)) || femaleVoice;
-
-    lines.forEach(line => {
-      let isMale = false;
-      let isFemale = false;
-      let text = line;
-
-      if (/^(男|男性|男子|男の人)[：:]/.test(text)) {
-        isMale = true;
-        text = text.replace(/^(男|男性|男子|男の人)[：:]\s*/, "");
-      } else if (/^(女|女性|女子|女の人)[：:]/.test(text)) {
-        isFemale = true;
-        text = text.replace(/^(女|女性|女子|女の人)[：:]\s*/, "");
+      let wavUrl = audioCache[q.audio];
+      if (!wavUrl) {
+        const data = await callQuizAPI({ action: "tts", text: q.audio });
+        const rateMatch = (data.mimeType || "").match(/rate=(\d+)/);
+        const rate = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
+        wavUrl = pcmBase64ToWavUrl(data.audioBase64, rate);
+        audioCache[q.audio] = wavUrl;
       }
 
-      const speechText = cleanForSpeech(text);
-      if (!speechText) return;
-
-      const uttr = new SpeechSynthesisUtterance(speechText);
+      if (btn) { btn.disabled = false; btn.textContent = "🔊 再生中...（もう一度聞く）"; }
+      currentAudioPlayer = new Audio(wavUrl);
+      currentAudioPlayer.onended = () => { if (btn) btn.textContent = origText; };
+      await currentAudioPlayer.play();
+    } catch (e) {
+      if (btn) { btn.disabled = false; btn.textContent = origText; }
+      // AI音声が一時混雑時はスマホ用の高低差付き標準音声へ自動フォールバック
+      const fallbackText = q.audio
+        .replace(/[一-龠々]+[\(（]([ぁ-んァ-ヶー]+)[\)）]/g, "$1")
+        .replace(/[\(（][^\)）]*[\)）]/g, "");
+      const uttr = new SpeechSynthesisUtterance(fallbackText);
       uttr.lang = "ja-JP";
-
-      if (isMale) {
-        if (maleVoice) uttr.voice = maleVoice;
-        uttr.pitch = (maleVoice && femaleVoice && maleVoice.name !== femaleVoice.name) ? 0.98 : 0.72;
-        uttr.rate = 0.98;
-      } else if (isFemale) {
-        if (femaleVoice) uttr.voice = femaleVoice;
-        uttr.pitch = (maleVoice && femaleVoice && maleVoice.name !== femaleVoice.name) ? 1.04 : 1.25;
-        uttr.rate = 1.02;
-      } else {
-        if (femaleVoice) uttr.voice = femaleVoice;
-        uttr.pitch = 1.0;
-        uttr.rate = 1.0;
-      }
-
+      uttr.rate = 0.90;
       window.speechSynthesis.speak(uttr);
-    });
+    }
   }
+
 
 
 
