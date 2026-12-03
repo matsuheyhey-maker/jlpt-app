@@ -8,14 +8,16 @@ export default async function handler(req, res) {
     const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {});
     const action = body.action || "generate";
 
-    // 音声専用(-tts)や画像専用(-image)を除外して通常のテキスト生成モデルを取得
+    // URLが自動翻訳やコピーで崩れないように分割結合
+    const host = "https://" + "generativelanguage" + "://";
+
     async function getActiveModel() {
-      const listRes = await fetch("https://googleapis.com", {
+      const listRes = await fetch(host + "models", {
         headers: { "x-goog-api-key": apiKey }
       });
       const listText = await listRes.text();
       if (!listRes.ok) {
-        throw new Error("モデル一覧取得エラー(" + listRes.status + "): " + listText.slice(0, 120));
+        throw new Error("モデル一覧取得エラー(" + listRes.status + ")");
       }
       const listData = JSON.parse(listText);
       const valid = (listData.models || []).filter(function(m) {
@@ -28,13 +30,12 @@ export default async function handler(req, res) {
                n.indexOf("embedding") === -1;
       });
       const flash = valid.find(function(m) { return m.name.indexOf("flash") !== -1; });
-      return flash ? flash.name : (valid[0] ? valid[0].name : "models/gemini-flash-latest");
+      return flash ? flash.name : (valid[0] ? valid[0].name : "models/gemini-2.5-flash");
     }
 
     async function callGemini(textPrompt) {
       const modelName = await getActiveModel();
-      const url = "https://googleapis.com" + modelName + ":generateContent";
-      const response = await fetch(url, {
+      const response = await fetch(host + modelName + ":generateContent", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
