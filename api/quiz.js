@@ -8,14 +8,16 @@ export default async function handler(req, res) {
     const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {});
     const action = body.action || "generate";
 
-    // 利用可能なモデルを順番に試行（モデル名変更による404を完全防止）
-    const models = ["gemini-2.5-flash-lite", "gemini-2.5-flash", "gemini-2.0-flash"];
+    const urls = [
+      "https://googleapis.com",
+      "https://googleapis.com",
+      "https://googleapis.com"
+    ];
 
     async function callGemini(textPrompt) {
       let lastError = "";
-      for (const model of models) {
-        const url = `https://googleapis.com{model}:generateContent`;
-        const response = await fetch(url, {
+      for (let i = 0; i < urls.length; i++) {
+        const response = await fetch(urls[i], {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -30,27 +32,28 @@ export default async function handler(req, res) {
         try {
           data = JSON.parse(rawText);
         } catch (e) {
-          lastError = `HTTP ${response.status} (${model})`;
+          lastError = "HTTP " + response.status;
           continue;
         }
         if (data.error) {
-          lastError = `${data.error.message} (${model})`;
+          lastError = data.error.message;
           continue;
         }
-        const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (text) return text;
+        if (data.candidates && data.candidates[0] && data.candidates[0].content) {
+          return data.candidates[0].content.parts[0].text;
+        }
       }
-      throw new Error(lastError || "AIからの応答取得に失敗しました");
+      throw new Error(lastError || "応答取得に失敗しました");
     }
 
     if (action === "ask") {
-      const askPrompt = `日本語教師として、次のJLPT問題で「${body.wrong}」が不正解で「${body.correct}」が正解になる理由を、やさしい日本語で3行以内で簡潔に説明してください。\n問題：${body.q}`;
+      const askPrompt = "日本語教師として、次のJLPT問題で「" + body.wrong + "」が不正解で「" + body.correct + "」が正解になる理由を、やさしい日本語で3行以内で簡潔に説明してください。\n問題：" + body.q;
       const reply = await callGemini(askPrompt);
       return res.status(200).json({ text: reply });
     }
 
     if (action === "translate") {
-      const transPrompt = `次の解説文を自然な「${body.lang}」に翻訳してください。翻訳文のみ出力。\n\n${body.text}`;
+      const transPrompt = "次の解説文を自然な「" + body.lang + "」に翻訳してください。翻訳文のみ出力。\n\n" + body.text;
       const reply = await callGemini(transPrompt);
       return res.status(200).json({ text: reply });
     }
@@ -61,14 +64,14 @@ export default async function handler(req, res) {
       const sec = body.sec || "文字・語彙";
       const count = Math.min(body.count || 10, 10);
       const subGuide = body.guide || "";
-      prompt = `JLPT「${lv}」【${sec}】の4択問題を${count}問作成。内訳:${subGuide}。聴解は「男：〜 女：〜」をaudioに記入。JSON配列のみ出力:[{"lv":"${lv}","g":"${sec}","item":"出題項目名","q":"問題文","audio":"","dict":[],"o":["選択肢1","選択肢2","選択肢3","選択肢4"],"a":0,"e":"簡潔な解説"}]`;
+      prompt = "JLPT「" + lv + "」【" + sec + "】の4択問題を" + count + "問作成。内訳:" + subGuide + "。聴解は「男：〜 女：〜」をaudioに記入。JSON配列のみ出力:[{\"lv\":\"" + lv + "\",\"g\":\"" + sec + "\",\"item\":\"出題項目名\",\"q\":\"問題文\",\"audio\":\"\",\"dict\":[],\"o\":[\"選択肢1\",\"選択肢2\",\"選択肢3\",\"選択肢4\"],\"a\":0,\"e\":\"簡潔な解説\"}]";
     } else if (action === "diag_block") {
       const sec = body.sec || "文字・語彙";
-      prompt = `JLPT実力診断【${sec}】の4択問題をN4を2問、N3を2問、N2を2問（計6問）作成。聴解は「男：〜 女：〜」をaudioに記入。JSON配列のみ出力:[{"lv":"N4/N3/N2","g":"${sec}","item":"出題項目名","q":"問題文","audio":"","dict":[],"o":["選択肢1","選択肢2","選択肢3","選択肢4"],"a":0,"e":"簡潔な解説"}]`;
+      prompt = "JLPT実力診断【" + sec + "】の4択問題をN4を2問、N3を2問、N2を2問（計6問）作成。聴解は「男：〜 女：〜」をaudioに記入。JSON配列のみ出力:[{\"lv\":\"N4/N3/N2\",\"g\":\"" + sec + "\",\"item\":\"出題項目名\",\"q\":\"問題文\",\"audio\":\"\",\"dict\":[],\"o\":[\"選択肢1\",\"選択肢2\",\"選択肢3\",\"選択肢4\"],\"a\":0,\"e\":\"簡潔な解説\"}]";
     } else {
       const lv = body.lv || "N4〜N2ミックス";
       const gn = body.gn || "全ジャンル";
-      prompt = `JLPT対策4択問題を3問作成。レベル「${lv}」、出題項目「${gn}」。★並べ替えや情報検索ポスター、聴解(男：〜 女：〜)も対象なら再現。難しい漢字に(ふりがな)付与。JSON配列のみ出力:[{"lv":"N4/N3/N2","g":"文字・語彙/文法/読解/聴解","item":"出題項目名","q":"問題文","audio":"","dict":[{"w":"漢字語","r":"よみ","m":"意味"}],"o":["選択肢1","選択肢2","選択肢3","選択肢4"],"a":0,"e":"簡潔な解説"}]`;
+      prompt = "JLPT対策4択問題を3問作成。レベル「" + lv + "」、出題項目「" + gn + "」。★並べ替えや情報検索ポスター、聴解(男：〜 女：〜)も対象なら再現。難しい漢字に(ふりがな)付与。JSON配列のみ出力:[{\"lv\":\"N4/N3/N2\",\"g\":\"文字・語彙/文法/読解/聴解\",\"item\":\"出題項目名\",\"q\":\"問題文\",\"audio\":\"\",\"dict\":[{\"w\":\"漢字語\",\"r\":\"よみ\",\"m\":\"意味\"}],\"o\":[\"選択肢1\",\"選択肢2\",\"選択肢3\",\"選択肢4\"],\"a\":0,\"e\":\"簡潔な解説\"}]";
     }
 
     const rawOutput = await callGemini(prompt);
