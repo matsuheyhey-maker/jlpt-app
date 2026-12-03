@@ -8,42 +8,47 @@ export default async function handler(req, res) {
     const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {});
     const action = body.action || "generate";
 
-    const urls = [
-      "https://googleapis.com",
-      "https://googleapis.com",
-      "https://googleapis.com"
-    ];
+    // 今このAPIキーで使えるモデル一覧をGoogleから自動取得
+    async function getActiveModel() {
+      const listRes = await fetch("https://generativelanguage.googleapis.com/v1beta/models", {
+        headers: { "x-goog-api-key": apiKey }
+      });
+      const listText = await listRes.text();
+      if (!listRes.ok) {
+        throw new Error("モデル一覧取得エラー(" + listRes.status + "): " + listText.slice(0, 120));
+      }
+      const listData = JSON.parse(listText);
+      const valid = (listData.models || []).filter(function(m) {
+        return m.supportedGenerationMethods && m.supportedGenerationMethods.indexOf("generateContent") !== -1;
+      });
+      const flash = valid.find(function(m) { return m.name.indexOf("flash") !== -1; });
+      return flash ? flash.name : (valid[0] ? valid[0].name : "models/gemini-flash-latest");
+    }
 
     async function callGemini(textPrompt) {
-      let lastError = "";
-      for (let i = 0; i < urls.length; i++) {
-        const response = await fetch(urls[i], {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "X-goog-api-key": apiKey
-          },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: textPrompt }] }]
-          })
-        });
-        const rawText = await response.text();
-        let data;
-        try {
-          data = JSON.parse(rawText);
-        } catch (e) {
-          lastError = "HTTP " + response.status;
-          continue;
-        }
-        if (data.error) {
-          lastError = data.error.message;
-          continue;
-        }
-        if (data.candidates && data.candidates[0] && data.candidates[0].content) {
-          return data.candidates[0].content.parts[0].text;
-        }
+      const modelName = await getActiveModel();
+      const url = "https://generativelanguage.googleapis.com/v1beta/" + modelName + ":generateContent";
+      const response = await fetch(url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey
+        },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: textPrompt }] }]
+        })
+      });
+      const rawText = await response.text();
+      let data;
+      try {
+        data = JSON.parse(rawText);
+      } catch (e) {
+        throw new Error("HTTP " + response.status + " (" + modelName + ")");
       }
-      throw new Error(lastError || "応答取得に失敗しました");
+      if (data.error) {
+        throw new Error(data.error.message + " (" + modelName + ")");
+      }
+      return data.candidates[0].content.parts[0].text;
     }
 
     if (action === "ask") {
