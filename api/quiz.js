@@ -7,10 +7,67 @@ export default async function handler(req, res) {
   try {
     const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {});
     const action = body.action || "generate";
-
-    // URLが自動翻訳やコピーで崩れないように分割結合
     const host = ["https", "://generativelanguage", ".googleapis", ".com/v1beta/"].join("");
 
+    // 1. Gemini AI音声生成（男女マルチスピーカー対応）
+    if (action === "tts") {
+      const cleanScript = (body.text || "")
+        .replace(/[一-龠々]+[\(（]([ぁ-んァ-ヶー]+)[\)）]/g, "$1")
+        .replace(/[\(（][^\)）]*[\)）]/g, "")
+        .replace(/\s*(男|男性|男子|男の人)[：:]/g, "\nMale: ")
+        .replace(/\s*(女|女性|女子|女の人)[：:]/g, "\nFemale: ")
+        .trim();
+
+      const ttsPrompt = "以下の日本語能力試験（JLPT）の聴解会話を、自然な日本語のスピードとイントネーションで読み上げてください。\n\n" + cleanScript;
+      const ttsModels = ["models/gemini-2.5-flash-preview-tts", "models/gemini-2.5-pro-preview-tts"];
+      let lastErr = "";
+
+      for (let i = 0; i < ttsModels.length; i++) {
+        const ttsRes = await fetch(host + ttsModels[i] + ":generateContent", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": apiKey
+          },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: ttsPrompt }] }],
+            generationConfig: {
+              responseModalities: ["AUDIO"],
+              speechConfig: {
+                multiSpeakerVoiceConfig: {
+                  speakerVoiceConfigs: [
+                    { speaker: "Male", voiceConfig: { prebuiltVoiceConfig: { voiceName: "Charon" } } },
+                    { speaker: "Female", voiceConfig: { prebuiltVoiceConfig: { voiceName: "Kore" } } }
+                  ]
+                }
+              }
+            }
+          })
+        });
+        const raw = await ttsRes.text();
+        let data;
+        try {
+          data = JSON.parse(raw);
+        } catch (e) {
+          lastErr = "HTTP " + ttsRes.status;
+          continue;
+        }
+        if (data.error) {
+          lastErr = data.error.message;
+          continue;
+        }
+        const part = data.candidates?.[0]?.content?.parts?.find(p => p.inlineData);
+        if (part && part.inlineData && part.inlineData.data) {
+          return res.status(200).json({
+            audioBase64: part.inlineData.data,
+            mimeType: part.inlineData.mimeType || "audio/L16;rate=24000"
+          });
+        }
+      }
+      return res.status(500).json({ error: "AI音声生成エラー: " + lastErr });
+    }
+
+    // 2. テキスト生成用モデル自動取得
     async function getActiveModel() {
       const listRes = await fetch(host + "models", {
         headers: { "x-goog-api-key": apiKey }
@@ -29,7 +86,8 @@ export default async function handler(req, res) {
                n.indexOf("audio") === -1 &&
                n.indexOf("embedding") === -1;
       });
-      const flash = valid.find(function(m) { return m.name.indexOf("lite") !== -1; }) || valid.find(function(m) { return m.name.indexOf("flash") !== -1; });
+      const flash = valid.find(function(m) { return m.name.indexOf("lite") !== -1; }) ||
+                    valid.find(function(m) { return m.name.indexOf("flash") !== -1; });
       return flash ? flash.name : (valid[0] ? valid[0].name : "models/gemini-2.5-flash");
     }
 
@@ -70,8 +128,8 @@ export default async function handler(req, res) {
       return res.status(200).json({ text: reply });
     }
 
-        let prompt = "";
-    const rule = "【厳守ルール】4つの選択肢(o)は必ずすべて異なる文字列にすること（同じ選択肢の重複は絶対禁止）。表記問題では送り仮名違い・同音異義語・似た漢字の誤答を作ること。";
+    let prompt = "";
+    const rule = "【厳守ルール】4つの選択肢(o)は必ずすべて異なる文字列にすること（重複禁止）。表記問題では送り仮名違い・同音異義語・似た漢字の誤答を作ること。聴解のaudioには()ふりがなを絶対に入れないこと。";
     if (action === "mock_block") {
       const lv = body.lv || "N3";
       const sec = body.sec || "文字・語彙";
