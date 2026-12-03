@@ -11,75 +11,178 @@
       --secondary: #7c3aed;
       --success: #16a34a;
       --danger: #dc2626;
-      --bg: #f8fafc;
+      --warning: #d97706;
+      --bg: #f1f5f9;
       --card: #ffffff;
       --text: #1e293b;
       --muted: #64748b;
-      --border: #e2e8f0;
+      --border: #cbd5e1;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; padding-bottom: 40px; }
-    header { background: linear-gradient(135deg, #1e3a8a, #3b82f6); color: white; padding: 18px 16px; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
-    header h1 { font-size: 1.35rem; margin-bottom: 4px; }
+    body {
+      font-family: "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      padding-bottom: 50px;
+    }
+    header {
+      background: linear-gradient(135deg, #0f172a, #1e3a8a, #2563eb);
+      color: white;
+      padding: 20px 16px;
+      text-align: center;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+    header h1 { font-size: 1.4rem; margin-bottom: 4px; letter-spacing: 0.03em; }
     header p { font-size: 0.85rem; opacity: 0.9; }
-    .container { max-width: 760px; margin: 0 auto; padding: 16px; }
-    .stats-bar { display: flex; justify-content: space-between; align-items: center; background: white; padding: 12px 16px; border-radius: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); margin-bottom: 16px; font-size: 0.9rem; font-weight: bold; }
-    .badge { background: #eff6ff; color: var(--primary); padding: 4px 10px; border-radius: 999px; font-size: 0.8rem; }
-    .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 16px; }
-    .tab-btn { background: white; border: 1px solid var(--border); padding: 10px 4px; border-radius: 10px; font-weight: bold; font-size: 0.85rem; cursor: pointer; color: var(--muted); }
-    .tab-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
-    .card { background: var(--card); border-radius: 14px; padding: 18px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); margin-bottom: 16px; border: 1px solid var(--border); }
-    .card h2 { font-size: 1.1rem; margin-bottom: 12px; color: #0f172a; }
-    .form-group { margin-bottom: 12px; }
-    label { display: block; font-size: 0.85rem; font-weight: bold; margin-bottom: 4px; color: var(--muted); }
-    select, button { width: 100%; padding: 12px; border-radius: 10px; font-size: 1rem; border: 1px solid var(--border); font-family: inherit; }
-    .btn-primary { background: var(--primary); color: white; border: none; font-weight: bold; cursor: pointer; }
-    .btn-ai { background: linear-gradient(135deg, #7c3aed, #6d28d9); color: white; border: none; font-weight: bold; cursor: pointer; }
-    .btn-outline { background: white; color: var(--primary); border: 1px solid var(--primary); font-weight: bold; cursor: pointer; margin-top: 8px; }
+    .container { max-width: 800px; margin: 0 auto; padding: 16px; }
+    .stats-bar {
+      display: flex; justify-content: space-between; align-items: center;
+      background: white; padding: 12px 16px; border-radius: 12px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.06); margin-bottom: 16px;
+      font-size: 0.88rem; font-weight: bold; flex-wrap: wrap; gap: 8px;
+    }
+    .badge {
+      background: #eff6ff; color: var(--primary); padding: 4px 12px;
+      border-radius: 999px; font-size: 0.82rem; border: 1px solid #bfdbfe;
+    }
+    .streak-badge {
+      background: #fef3c7; color: #b45309; padding: 4px 10px;
+      border-radius: 999px; font-size: 0.82rem; border: 1px solid #fde68a;
+    }
+    .tabs {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+      margin-bottom: 16px;
+    }
+    .tab-btn {
+      background: white; border: 1px solid var(--border); padding: 11px 4px;
+      border-radius: 10px; font-weight: bold; font-size: 0.84rem;
+      cursor: pointer; color: var(--muted); transition: 0.2s;
+    }
+    .tab-btn.active {
+      background: var(--primary); color: white; border-color: var(--primary);
+      box-shadow: 0 2px 6px rgba(37,99,235,0.3);
+    }
+    .card {
+      background: var(--card); border-radius: 14px; padding: 20px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.06); margin-bottom: 16px;
+      border: 1px solid #e2e8f0;
+    }
+    .card h2 {
+      font-size: 1.15rem; margin-bottom: 12px; color: #0f172a;
+      border-left: 4px solid var(--primary); padding-left: 10px;
+    }
+    .form-group { margin-bottom: 14px; }
+    label { display: block; font-size: 0.85rem; font-weight: bold; margin-bottom: 5px; color: #334155; }
+    select, button {
+      width: 100%; padding: 12px; border-radius: 10px; font-size: 1rem;
+      border: 1px solid var(--border); font-family: inherit;
+    }
+    .btn-primary {
+      background: var(--primary); color: white; border: none; font-weight: bold; cursor: pointer;
+    }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-ai {
+      background: linear-gradient(135deg, #7c3aed, #5b21b6);
+      color: white; border: none; font-weight: bold; cursor: pointer;
+    }
+    .btn-outline {
+      background: white; color: var(--primary); border: 1px solid var(--primary);
+      font-weight: bold; cursor: pointer; margin-top: 8px;
+    }
     .hidden { display: none !important; }
-    .q-meta { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 0.82rem; color: var(--muted); }
-    .q-tag { background: #f1f5f9; padding: 3px 8px; border-radius: 6px; font-weight: bold; color: #334155; }
-    .q-text { font-size: 1.1rem; font-weight: bold; margin-bottom: 14px; white-space: pre-wrap; line-height: 1.8; }
-    .audio-box { background: #f0fdf4; border: 1px solid #bbf7d0; padding: 12px; border-radius: 10px; margin-bottom: 14px; }
-    .audio-btn { background: var(--success); color: white; border: none; padding: 8px 14px; border-radius: 8px; font-weight: bold; cursor: pointer; width: auto; font-size: 0.9rem; }
-    .script-text { margin-top: 8px; font-size: 0.9rem; color: #166534; white-space: pre-wrap; }
+    .q-meta {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 10px; font-size: 0.82rem; color: var(--muted);
+    }
+    .q-tag {
+      background: #f1f5f9; padding: 4px 10px; border-radius: 6px;
+      font-weight: bold; color: #1e293b; border: 1px solid #e2e8f0;
+    }
+    .q-text {
+      font-size: 1.12rem; font-weight: bold; margin-bottom: 16px;
+      white-space: pre-wrap; line-height: 1.9;
+    }
+    .q-text ruby rt { font-size: 0.65em; color: #475569; font-weight: normal; }
+    .audio-box {
+      background: #f0fdf4; border: 1px solid #86efac; padding: 12px;
+      border-radius: 10px; margin-bottom: 14px;
+    }
+    .audio-btn {
+      background: var(--success); color: white; border: none; padding: 8px 14px;
+      border-radius: 8px; font-weight: bold; cursor: pointer; width: auto; font-size: 0.9rem;
+    }
+    .script-text {
+      margin-top: 10px; font-size: 0.92rem; color: #14532d;
+      white-space: pre-wrap; background: white; padding: 10px; border-radius: 6px;
+    }
     .options { display: flex; flex-direction: column; gap: 10px; }
-    .opt-btn { text-align: left; background: #f8fafc; border: 2px solid var(--border); padding: 12px 14px; border-radius: 10px; font-size: 1rem; cursor: pointer; }
+    .opt-btn {
+      text-align: left; background: #f8fafc; border: 2px solid #cbd5e1;
+      padding: 12px 14px; border-radius: 10px; font-size: 1rem; cursor: pointer;
+    }
+    .opt-btn:hover:not(:disabled) { border-color: var(--primary); background: #eff6ff; }
     .opt-btn.correct { background: #dcfce7; border-color: var(--success); color: #14532d; font-weight: bold; }
     .opt-btn.wrong { background: #fee2e2; border-color: var(--danger); color: #7f1d1d; }
-    .feedback-box { margin-top: 16px; padding: 14px; border-radius: 10px; background: #f1f5f9; border-left: 4px solid var(--primary); }
-    .dict-box { margin-top: 10px; padding-top: 10px; border-top: 1px dashed #cbd5e1; font-size: 0.88rem; }
-    .ai-tools { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
-    .ai-mini-btn { width: auto; padding: 6px 12px; font-size: 0.82rem; border-radius: 8px; background: white; border: 1px solid #cbd5e1; cursor: pointer; font-weight: bold; }
-    .ai-reply-box { margin-top: 10px; padding: 10px; background: #faf5ff; border: 1px solid #e9d5ff; border-radius: 8px; font-size: 0.9rem; white-space: pre-wrap; }
-    .score-circle { text-align: center; padding: 20px; background: #eff6ff; border-radius: 12px; margin-bottom: 16px; }
-    .score-num { font-size: 2.2rem; font-weight: bold; color: var(--primary); }
+    .feedback-box {
+      margin-top: 16px; padding: 16px; border-radius: 10px;
+      background: #f8fafc; border: 1px solid #cbd5e1; border-left: 5px solid var(--primary);
+    }
+    .dict-box {
+      margin-top: 10px; padding-top: 10px; border-top: 1px dashed #94a3b8; font-size: 0.88rem;
+    }
+    .ai-tools { display: flex; gap: 6px; margin-top: 12px; flex-wrap: wrap; }
+    .ai-mini-btn {
+      width: auto; padding: 7px 12px; font-size: 0.82rem; border-radius: 8px;
+      background: white; border: 1px solid #94a3b8; cursor: pointer; font-weight: bold;
+    }
+    .ai-reply-box {
+      margin-top: 10px; padding: 12px; background: #faf5ff;
+      border: 1px solid #d8b4fe; border-radius: 8px; font-size: 0.92rem; white-space: pre-wrap;
+    }
+    .level-judge-box {
+      background: linear-gradient(135deg, #eff6ff, #dbeafe);
+      border: 2px solid #3b82f6; border-radius: 12px; padding: 16px;
+      margin-bottom: 16px; text-align: center;
+    }
+    .level-judge-title { font-size: 1.25rem; font-weight: bold; color: #1e3a8a; margin-bottom: 6px; }
+    .level-judge-desc { font-size: 0.92rem; color: #1e40af; }
+    .score-circle {
+      text-align: center; padding: 16px; background: #f8fafc;
+      border: 1px solid #e2e8f0; border-radius: 12px; margin-bottom: 16px;
+    }
+    .score-num { font-size: 2.1rem; font-weight: bold; color: var(--primary); }
     .bar-row { margin-bottom: 10px; }
-    .bar-label { display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 3px; }
+    .bar-label { display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 3px; font-weight: bold; }
     .bar-bg { background: #e2e8f0; height: 10px; border-radius: 999px; overflow: hidden; }
     .bar-fill { background: var(--primary); height: 100%; }
-    .loading-spinner { text-align: center; padding: 20px; color: var(--secondary); font-weight: bold; }
+    .loading-spinner { text-align: center; padding: 24px; color: var(--secondary); font-weight: bold; }
   </style>
 </head>
 <body>
 <header>
   <h1>🇯🇵 JLPT 合格対策アカデミー</h1>
-  <p>N4・N3・N2 本試験準拠 ＆ AI問題作成システム</p>
+  <p>N4・N3・N2 本試験構成準拠 ＆ AI出題・レベル判定システム</p>
 </header>
+
 <div class="container">
   <div class="stats-bar">
-    <div>累計ポイント: <span id="xp-display" style="color:var(--primary)">0</span> XP</div>
+    <div>累計経験値: <span id="xp-display" style="color:var(--primary)">0</span> XP</div>
+    <div class="streak-badge">🔥 連続学習 <span id="streak-display">1</span> 日目</div>
     <div class="badge" id="rank-display">初級チャレンジャー</div>
   </div>
+
   <div class="tabs">
-    <button class="tab-btn active" onclick="switchTab('practice')">AI特訓</button>
+    <button class="tab-btn active" onclick="switchTab('practice')">AIピンポイント</button>
     <button class="tab-btn" onclick="switchTab('mock')">模擬試験</button>
     <button class="tab-btn" onclick="switchTab('diag')">実力診断</button>
-    <button class="tab-btn" onclick="switchTab('review')">弱点復習</button>
+    <button class="tab-btn" onclick="switchTab('review')">弱点復習帳</button>
   </div>
+
+  <!-- 1. AIピンポイント特訓 -->
   <div id="tab-practice" class="tab-content">
     <div class="card">
-      <h2>✨ AIでピンポイント練習問題を作る</h2>
+      <h2>✨ AIでピンポイント特訓問題を作る</h2>
       <div class="form-group">
         <label>対象レベル</label>
         <select id="prac-level">
@@ -90,41 +193,56 @@
         </select>
       </div>
       <div class="form-group">
-        <label>分野・構成要素</label>
+        <label>出題分野・構成要素</label>
         <select id="prac-genre">
           <option value="全ジャンル総合">全ジャンル総合</option>
-          <option value="漢字読み">漢字読み</option>
-          <option value="表記">表記（ひらがな→漢字）</option>
-          <option value="語形成">語形成（N2）</option>
-          <option value="文脈規定">文脈規定（空欄補充）</option>
-          <option value="言い換え類義">言い換え類義</option>
-          <option value="用法">用法（正しい使い方）</option>
-          <option value="文の文法1">文の文法1（文法形式の判断）</option>
-          <option value="文の組み立て★">文の組み立て（★並べ替え）</option>
-          <option value="文章の文法">文章の文法</option>
-          <option value="内容理解(短文)">内容理解（短文）</option>
-          <option value="内容理解(中文)">内容理解（中文）</option>
-          <option value="内容理解(長文)">内容理解（長文）</option>
-          <option value="情報検索">情報検索（お知らせ・チラシ）</option>
-          <option value="課題理解">課題理解（聴解）</option>
-          <option value="ポイント理解">ポイント理解（聴解）</option>
-          <option value="概要理解">概要理解（聴解）</option>
-          <option value="発話表現">発話表現（聴解）</option>
-          <option value="即時応答">即時応答（聴解）</option>
+          <optgroup label="言語知識（文字・語彙）">
+            <option value="漢字読み">問題1：漢字読み</option>
+            <option value="表記">問題2：表記（ひらがな→漢字）</option>
+            <option value="語形成">問題3：語形成（N2）</option>
+            <option value="文脈規定">問題4：文脈規定（空欄補充）</option>
+            <option value="言い換え類義">問題5：言い換え類義</option>
+            <option value="用法">問題6：用法（正しい使い方）</option>
+          </optgroup>
+          <optgroup label="言語知識（文法）">
+            <option value="文の文法1">文の文法1（文法形式の判断）</option>
+            <option value="文の組み立て★">文の組み立て（★並べ替え）</option>
+            <option value="文章の文法">文章の文法</option>
+          </optgroup>
+          <optgroup label="読解">
+            <option value="内容理解(短文)">内容理解（短文）</option>
+            <option value="内容理解(中文)">内容理解（中文）</option>
+            <option value="内容理解(長文)">内容理解（長文）</option>
+            <option value="統合理解">統合理解（AとBの比較）</option>
+            <option value="情報検索">情報検索（お知らせ・チラシ）</option>
+          </optgroup>
+          <optgroup label="聴解（音声読み上げ付き）">
+            <option value="課題理解">問題1：課題理解（聴解）</option>
+            <option value="ポイント理解">問題2：ポイント理解（聴解）</option>
+            <option value="概要理解">問題3：概要理解（聴解）</option>
+            <option value="発話表現">問題4：発話表現（聴解）</option>
+            <option value="即時応答">問題5：即時応答（聴解）</option>
+          </optgroup>
         </select>
       </div>
       <button class="btn-ai" onclick="startPractice()">✨ AIで練習問題を作成する</button>
+      <button class="btn-outline" onclick="startBuiltinPractice()">📖 内蔵サンプル問題で練習する（通信なし・即時）</button>
     </div>
   </div>
+
+  <!-- 2. 模擬試験（タイマーなし） -->
   <div id="tab-mock" class="tab-content hidden">
     <div class="card">
-      <h2>📝 本試験形式 模擬試験（AI自動出題）</h2>
+      <h2>📝 本試験形式 模擬試験（マイペース演習）</h2>
+      <p style="font-size:0.86rem; color:var(--muted); margin-bottom:12px;">
+        実際のJLPTの出題順序（文字・語彙 → 文法・読解 → 聴解）通りにAIが問題を作成し、合格ライン到達度を判定します。
+      </p>
       <div class="form-group">
         <label>受験レベル</label>
         <select id="mock-level">
-          <option value="N3">JLPT N3 模擬試験</option>
-          <option value="N4">JLPT N4 模擬試験</option>
-          <option value="N2">JLPT N2 模擬試験</option>
+          <option value="N3">JLPT N3 模擬試験（合格基準 95/180点）</option>
+          <option value="N4">JLPT N4 模擬試験（合格基準 90/180点）</option>
+          <option value="N2">JLPT N2 模擬試験（合格基準 90/180点）</option>
         </select>
       </div>
       <div class="form-group">
@@ -138,61 +256,88 @@
       <button class="btn-primary" onclick="startMock()">📝 模擬試験を開始する</button>
     </div>
   </div>
+
+  <!-- 3. N4〜N2 実力診断 -->
   <div id="tab-diag" class="tab-content hidden">
     <div class="card">
-      <h2>🎯 N4〜N2 実力診断テスト</h2>
+      <h2>🎯 N4〜N2 実力レベル診断テスト</h2>
+      <p style="font-size:0.86rem; color:var(--muted); margin-bottom:12px;">
+        N4・N3・N2の問題をミックスで出題し、現在のあなたが<strong>「N4・N3・N2のどのレベルに相当するか」</strong>と弱点分野を判定します。
+      </p>
       <div class="form-group">
         <label>診断する分野</label>
         <select id="diag-sec">
-          <option value="文字・語彙">文字・語彙 診断（N4〜N2）</option>
-          <option value="文法">文法 診断（N4〜N2）</option>
-          <option value="読解">読解 診断（N4〜N2）</option>
-          <option value="聴解">聴解 診断（N4〜N2）</option>
+          <option value="文字・語彙">文字・語彙 診断（N4・N3・N2判定）</option>
+          <option value="文法">文法 診断（N4・N3・N2判定）</option>
+          <option value="読解">読解 診断（N4・N3・N2判定）</option>
+          <option value="聴解">聴解 診断（N4・N3・N2判定）</option>
         </select>
       </div>
       <button class="btn-primary" onclick="startDiag()">🎯 実力診断スタート</button>
     </div>
   </div>
+
+  <!-- 4. 弱点復習帳 -->
   <div id="tab-review" class="tab-content hidden">
     <div class="card">
       <h2>📚 間違えた問題の復習帳</h2>
-      <p style="font-size:0.88rem; color:var(--muted); margin-bottom:12px;">保存された間違い問題：現在 <strong id="wrong-count">0</strong> 問</p>
+      <p style="font-size:0.88rem; color:var(--muted); margin-bottom:12px;">
+        保存された間違い問題：現在 <strong id="wrong-count">0</strong> 問（解き直して正解するとリストから卒業します）
+      </p>
       <button class="btn-primary" onclick="startReview()">🔄 間違えた問題を解き直す</button>
       <button class="btn-outline" onclick="clearWrong()">履歴をリセットする</button>
     </div>
   </div>
+
+  <!-- ローディング表示 -->
   <div id="loading-area" class="card loading-spinner hidden">
-    <div style="font-size:1.3rem; margin-bottom:6px;">🤖 AIが問題を作成中...</div>
-    <p style="font-size:0.85rem; color:var(--muted);">数秒〜10秒ほどお待ちください</p>
+    <div style="font-size:1.3rem; margin-bottom:6px;">🤖 AIが出題委員として問題を作成中...</div>
+    <p style="font-size:0.85rem; color:var(--muted);">数秒ほどお待ちください</p>
   </div>
+
+  <!-- クイズ出題エリア -->
   <div id="quiz-area" class="card hidden">
-    <div class="q-meta"><span class="q-tag" id="q-badge"></span><span id="q-progress"></span></div>
+    <div class="q-meta">
+      <span class="q-tag" id="q-badge"></span>
+      <span id="q-progress"></span>
+    </div>
     <div id="q-text" class="q-text"></div>
+
     <div id="audio-box" class="audio-box hidden">
-      <button class="audio-btn" onclick="speakAudio()">🔊 音声を聞く</button>
-      <button class="ai-mini-btn" style="margin-left:6px;" onclick="toggleScript()">📄 スクリプト表示</button>
+      <button class="audio-btn" onclick="speakAudio()">🔊 音声を聞く（日本語読み上げ）</button>
+      <button class="ai-mini-btn" style="margin-left:6px;" onclick="toggleScript()">📄 スクリプト表示/非表示</button>
       <div id="script-text" class="script-text hidden"></div>
     </div>
+
     <div id="options-box" class="options"></div>
+
     <div id="feedback-box" class="feedback-box hidden">
       <div id="judge-title" style="font-weight:bold; font-size:1.05rem; margin-bottom:6px;"></div>
       <div id="exp-text" style="font-size:0.95rem;"></div>
       <div id="dict-box" class="dict-box hidden"></div>
+
       <div class="ai-tools">
-        <button class="ai-mini-btn" onclick="askAIWhy()">🤖 AI先生に質問</button>
+        <button class="ai-mini-btn" onclick="askAIWhy()">🤖 AI先生に詳しく質問</button>
         <button class="ai-mini-btn" onclick="translateExp('English')">🇺🇸 English</button>
         <button class="ai-mini-btn" onclick="translateExp('Tiếng Việt')">🇻🇳 Tiếng Việt</button>
         <button class="ai-mini-btn" onclick="translateExp('नेपाली (Nepali)')">🇳🇵 नेपाली</button>
         <button class="ai-mini-btn" onclick="translateExp('မြန်မာဘာသာ (Burmese)')">🇲🇲 မြန်မာ</button>
       </div>
       <div id="ai-reply-box" class="ai-reply-box hidden"></div>
+
       <button id="next-btn" class="btn-primary" style="margin-top:14px;" onclick="nextQuestion()">次の問題へ ➔</button>
     </div>
   </div>
+
+  <!-- 結果・レベル判定レポート -->
   <div id="result-area" class="card hidden">
-    <h2>📊 テスト結果・弱点分析</h2>
+    <h2>📊 診断・テスト結果レポート</h2>
+    <div id="level-judge-box" class="level-judge-box hidden">
+      <div class="level-judge-title" id="level-judge-title"></div>
+      <div class="level-judge-desc" id="level-judge-desc"></div>
+    </div>
     <div class="score-circle">
-      <div style="font-size:0.9rem; color:var(--muted);">正答率</div>
+      <div style="font-size:0.9rem; color:var(--muted);">総合正答率（180点換算目安）</div>
       <div class="score-num" id="res-score">0%</div>
       <div id="res-detail" style="font-size:0.95rem; margin-top:4px;"></div>
     </div>
@@ -201,19 +346,124 @@
   </div>
 </div>
 <script>
+  const BUILTIN_QUESTIONS = [
+    {
+      lv: "N3", g: "文字・語彙", item: "文脈規定",
+      q: "このレストランは　いつも　こんでいて、よやくを　しないと（　　　）入れません。",
+      audio: "",
+      dict: [{ w: "混む", r: "こむ", m: "人がたくさん集まっていっぱいになる" }, { w: "予約", r: "よやく", m: "あらかじめ約束しておくこと" }],
+      o: ["めったに", "やっと", "かならず", "だんだん"],
+      a: 0,
+      e: "「めったに〜ない」は「ほとんど〜ない（頻度が非常に低い）」という意味を表します。"
+    },
+    {
+      lv: "N3", g: "文法", item: "文の組み立て★",
+      q: "次の文の　★　に入るものはどれですか。\n\n日本に　来てから、＿＿＿＿　＿＿＿＿　　★　　＿＿＿＿　なりました。",
+      audio: "",
+      dict: [{ w: "習慣", r: "しゅうかん", m: "毎日くり返していること" }],
+      o: ["やっと", "日本の", "慣れるように", "生活に"],
+      a: 2,
+      e: "正しい語順は「やっと（1）→ 日本の（2）→ 生活に（4）→ 慣れるように（3）なりました」です。"
+    },
+    {
+      lv: "N2", g: "文法", item: "文の文法1",
+      q: "田中さんは　仕事が　忙しい（　　　）、ボランティア活動にも　積極的に　参加している。",
+      audio: "",
+      dict: [{ w: "積極的", r: "せっきょくてき", m: "自分から進んで行動する様子" }],
+      o: ["一方で", "おかげで", "せいで", "ばかりか"],
+      a: 0,
+      e: "「〜一方で」は、ある側面と対照的な別の側面を同時に述べるときに使います。"
+    },
+    {
+      lv: "N4", g: "聴解", item: "課題理解",
+      q: "女の学生と男の学生が話しています。男の学生はこれからまず何をしますか。",
+      audio: "女：あ、山田くん。明日の発表の資料、もうコピーした？\n男：ううん、まだなんだ。これから先生の部屋に行って、内容をチェックしてもらってからコピーするよ。\n女：そっか。じゃあ、終わったら教えてね。",
+      dict: [{ w: "資料", r: "しりょう", m: "発表や会議で使う書類" }],
+      o: ["先生の部屋へ行く", "資料をコピーする", "女の学生に連絡する", "発表の練習をする"],
+      a: 0,
+      e: "男の学生は「これから先生の部屋に行って、内容をチェックしてもらってからコピーする」と言っているので、まず先生の部屋へ行きます。"
+    },
+    {
+      lv: "N3", g: "読解", item: "情報検索",
+      q: "【図書館からのお知らせ】\n・開館時間：午前9時〜午後7時（土日祝は午後5時まで）\n・休館日：毎週月曜日、毎月最終木曜日\n・貸出冊数：1人5冊まで（2週間）\n\n質問：日曜日の午後6時に図書館へ行って本を借りることはできますか。",
+      audio: "",
+      dict: [{ w: "休館日", r: "きゅうかんび", m: "図書館が休みの日" }],
+      o: ["借りられない（午後5時で閉まるから）", "5冊まで借りられる", "月曜日なら借りられる", "2週間だけ借りられる"],
+      a: 0,
+      e: "お知らせに「土日祝は午後5時まで」と書かれているため、日曜日の午後6時は閉館しています。"
+    }
+  ];
+
+  // 正解が1番に偏るのを防ぐシャッフル関数
+  function shuffleQuestionOptions(q) {
+    if (!Array.isArray(q.o) || q.o.length === 0) return q;
+    const correctIndex = Number(q.a) || 0;
+    const paired = q.o.map((text, idx) => ({
+      text: text,
+      isCorrect: idx === correctIndex
+    }));
+    for (let i = paired.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = paired[i];
+      paired[i] = paired[j];
+      paired[j] = tmp;
+    }
+    return {
+      ...q,
+      o: paired.map(p => p.text),
+      a: paired.findIndex(p => p.isCorrect)
+    };
+  }
+
+  // 「漢字(かんじ)」形式をふりがなルビHTMLに変換
+  function formatRubyText(str) {
+    if (!str) return "";
+    const escaped = str
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+    return escaped.replace(/([一-龠々]+)\(([ぁ-んァ-ヶー]+)\)/g, "<ruby>$1<rt>$2</rt></ruby>");
+  }
+
   let xp = parseInt(localStorage.getItem("jlpt_xp") || "0");
   let wrongList = JSON.parse(localStorage.getItem("jlpt_wrong") || "[]");
-  let questions = [], currentIndex = 0, score = 0, answered = false, lastUserChoice = "", currentMode = "practice", itemStats = {};
+  let questions = [];
+  let currentIndex = 0;
+  let score = 0;
+  let answered = false;
+  let lastUserChoice = "";
+  let currentMode = "practice";
+  let itemStats = {};
+  let levelStats = { N4: { total: 0, ok: 0 }, N3: { total: 0, ok: 0 }, N2: { total: 0, ok: 0 } };
+  updateStreak();
   updateHeaderStats();
+
+  function updateStreak() {
+    const today = new Date().toISOString().slice(0, 10);
+    const lastDate = localStorage.getItem("jlpt_last_date");
+    let streak = parseInt(localStorage.getItem("jlpt_streak") || "1");
+    if (lastDate && lastDate !== today) {
+      const diff = (new Date(today) - new Date(lastDate)) / (1000 * 60 * 60 * 24);
+      streak = diff === 1 ? streak + 1 : 1;
+    }
+    localStorage.setItem("jlpt_last_date", today);
+    localStorage.setItem("jlpt_streak", streak);
+    document.getElementById("streak-display").textContent = streak;
+  }
 
   function updateHeaderStats() {
     document.getElementById("xp-display").textContent = xp;
     document.getElementById("wrong-count").textContent = wrongList.length;
-    document.getElementById("rank-display").textContent = xp >= 500 ? "JLPT 合格マスター" : xp >= 250 ? "中級エキスパート" : xp >= 100 ? "学習継続ルーキー" : "初級チャレンジャー";
+    document.getElementById("rank-display").textContent =
+      xp >= 500 ? "JLPT 合格マスター" :
+      xp >= 250 ? "中級エキスパート" :
+      xp >= 100 ? "学習継続ルーキー" : "初級チャレンジャー";
   }
 
   function switchTab(tabName) {
-    document.querySelectorAll(".tab-btn").forEach((btn, idx) => btn.classList.toggle("active", ["practice", "mock", "diag", "review"][idx] === tabName));
+    document.querySelectorAll(".tab-btn").forEach((btn, idx) => {
+      btn.classList.toggle("active", ["practice", "mock", "diag", "review"][idx] === tabName);
+    });
     document.querySelectorAll(".tab-content").forEach(el => el.classList.add("hidden"));
     document.getElementById("tab-" + tabName).classList.remove("hidden");
     document.getElementById("quiz-area").classList.add("hidden");
@@ -221,28 +471,71 @@
   }
 
   async function callQuizAPI(payload) {
-    const res = await fetch("/api/quiz", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+    const res = await fetch("/api/quiz", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
     const raw = await res.text();
     let data;
-    try { data = JSON.parse(raw); } catch (e) { throw new Error(raw.slice(0, 150)); }
-    if (!res.ok || data.error) throw new Error(data.error || "サーバーエラー");
+    try {
+      data = JSON.parse(raw);
+    } catch (e) {
+      throw new Error(raw.slice(0, 150));
+    }
+    if (!res.ok || data.error) {
+      throw new Error(data.error || "サーバーエラー");
+    }
     return data;
   }
 
-  function startPractice() { loadQuiz({ action: "generate", lv: document.getElementById("prac-level").value, gn: document.getElementById("prac-genre").value }, "practice"); }
+  function startPractice() {
+    loadQuiz({
+      action: "generate",
+      lv: document.getElementById("prac-level").value,
+      gn: document.getElementById("prac-genre").value
+    }, "practice");
+  }
+
+  function startBuiltinPractice() {
+    questions = BUILTIN_QUESTIONS.map(q => shuffleQuestionOptions(q));
+    currentMode = "practice";
+    document.querySelectorAll(".tab-content").forEach(el => el.classList.add("hidden"));
+    document.getElementById("result-area").classList.add("hidden");
+    beginQuizSession();
+  }
+
   function startMock() {
-    const lv = document.getElementById("mock-level").value, sec = document.getElementById("mock-sec").value;
+    const lv = document.getElementById("mock-level").value;
+    const sec = document.getElementById("mock-sec").value;
     let guide = "漢字読み2問、表記2問、文脈規定3問、言い換え2問、用法1問";
     if (sec === "文法・読解") guide = "文の文法1を3問、★並べ替え2問、文章の文法2問、短文読解2問、情報検索1問";
     if (sec === "聴解") guide = "課題理解2問、ポイント理解2問、概要理解2問、発話表現2問、即時応答2問";
     loadQuiz({ action: "mock_block", lv, sec, count: 10, guide }, "mock");
   }
-  function startDiag() { loadQuiz({ action: "diag_block", sec: document.getElementById("diag-sec").value }, "diag"); }
-  function startReview() {
-    if (wrongList.length === 0) return alert("復習帳に保存されている間違い問題はありません！");
-    questions = [...wrongList]; currentMode = "review"; beginQuizSession();
+
+  function startDiag() {
+    loadQuiz({ action: "diag_block", sec: document.getElementById("diag-sec").value }, "diag");
   }
-  function clearWrong() { if (confirm("復習帳の履歴をすべて削除しますか？")) { wrongList = []; localStorage.setItem("jlpt_wrong", "[]"); updateHeaderStats(); } }
+
+  function startReview() {
+    if (wrongList.length === 0) {
+      return alert("復習帳に保存されている間違い問題はありません！");
+    }
+    questions = wrongList.map(q => shuffleQuestionOptions(q));
+    currentMode = "review";
+    document.querySelectorAll(".tab-content").forEach(el => el.classList.add("hidden"));
+    document.getElementById("result-area").classList.add("hidden");
+    beginQuizSession();
+  }
+
+  function clearWrong() {
+    if (confirm("復習帳の履歴をすべて削除しますか？")) {
+      wrongList = [];
+      localStorage.setItem("jlpt_wrong", "[]");
+      updateHeaderStats();
+    }
+  }
 
   async function loadQuiz(payload, mode) {
     document.querySelectorAll(".tab-content").forEach(el => el.classList.add("hidden"));
@@ -250,8 +543,11 @@
     document.getElementById("loading-area").classList.remove("hidden");
     try {
       const data = await callQuizAPI(payload);
-      if (!Array.isArray(data) || data.length === 0) throw new Error("問題データの取得に失敗しました。もう一度お試しください。");
-      questions = data; currentMode = mode;
+      if (!Array.isArray(data) || data.length === 0) {
+        throw new Error("問題データの取得に失敗しました。もう一度お試しください。");
+      }
+      questions = data.map(q => shuffleQuestionOptions(q));
+      currentMode = mode;
       document.getElementById("loading-area").classList.add("hidden");
       beginQuizSession();
     } catch (err) {
@@ -261,98 +557,225 @@
     }
   }
 
-  function beginQuizSession() { currentIndex = 0; score = 0; itemStats = {}; document.getElementById("quiz-area").classList.remove("hidden"); renderQuestion(); }
-
+  function beginQuizSession() {
+    currentIndex = 0;
+    score = 0;
+    itemStats = {};
+    levelStats = { N4: { total: 0, ok: 0 }, N3: { total: 0, ok: 0 }, N2: { total: 0, ok: 0 } };
+    document.getElementById("quiz-area").classList.remove("hidden");
+    renderQuestion();
+  }
   function renderQuestion() {
     answered = false;
     const q = questions[currentIndex];
     document.getElementById("q-badge").textContent = `${q.lv || "JLPT"} | ${q.g || ""} ${q.item ? "・" + q.item : ""}`;
     document.getElementById("q-progress").textContent = `${currentIndex + 1} / ${questions.length}`;
-    document.getElementById("q-text").textContent = q.q;
-    const audioBox = document.getElementById("audio-box"), scriptText = document.getElementById("script-text");
-    if (q.audio && q.audio.trim() !== "") { audioBox.classList.remove("hidden"); scriptText.textContent = q.audio; scriptText.classList.add("hidden"); }
-    else { audioBox.classList.add("hidden"); }
+    document.getElementById("q-text").innerHTML = formatRubyText(q.q);
+
+    const audioBox = document.getElementById("audio-box");
+    const scriptText = document.getElementById("script-text");
+    if (q.audio && q.audio.trim() !== "") {
+      audioBox.classList.remove("hidden");
+      scriptText.textContent = q.audio;
+      scriptText.classList.add("hidden");
+    } else {
+      audioBox.classList.add("hidden");
+    }
+
     const optBox = document.getElementById("options-box");
     optBox.innerHTML = "";
     (q.o || []).forEach((optText, idx) => {
       const btn = document.createElement("button");
-      btn.className = "opt-btn"; btn.textContent = `${idx + 1}. ${optText}`;
+      btn.className = "opt-btn";
+      btn.innerHTML = `${idx + 1}. ${formatRubyText(optText)}`;
       btn.onclick = () => selectAnswer(idx);
       optBox.appendChild(btn);
     });
+
     document.getElementById("feedback-box").classList.add("hidden");
     document.getElementById("ai-reply-box").classList.add("hidden");
   }
 
   function speakAudio() {
-    const q = questions[currentIndex]; if (!q.audio) return;
+    const q = questions[currentIndex];
+    if (!q.audio) return;
     window.speechSynthesis.cancel();
-    const uttr = new SpeechSynthesisUtterance(q.audio); uttr.lang = "ja-JP"; uttr.rate = 0.95;
+    const uttr = new SpeechSynthesisUtterance(q.audio);
+    uttr.lang = "ja-JP";
+    uttr.rate = 0.95;
     window.speechSynthesis.speak(uttr);
   }
-  function toggleScript() { document.getElementById("script-text").classList.toggle("hidden"); }
+
+  function toggleScript() {
+    document.getElementById("script-text").classList.toggle("hidden");
+  }
 
   function selectAnswer(idx) {
-    if (answered) return; answered = true;
-    const q = questions[currentIndex], correctIdx = Number(q.a), isCorrect = idx === correctIdx;
+    if (answered) return;
+    answered = true;
+    const q = questions[currentIndex];
+    const correctIdx = Number(q.a);
+    const isCorrect = idx === correctIdx;
     lastUserChoice = q.o[idx] || "";
+
     document.querySelectorAll(".opt-btn").forEach((b, i) => {
       b.disabled = true;
       if (i === correctIdx) b.classList.add("correct");
       else if (i === idx && !isCorrect) b.classList.add("wrong");
     });
+
     const key = q.item || q.g || "総合";
     if (!itemStats[key]) itemStats[key] = { total: 0, ok: 0 };
     itemStats[key].total++;
+
+    const lvKey = (q.lv || "").toUpperCase();
+    if (levelStats[lvKey]) levelStats[lvKey].total++;
+
     const judgeTitle = document.getElementById("judge-title");
     if (isCorrect) {
-      score++; itemStats[key].ok++; xp += 15; localStorage.setItem("jlpt_xp", xp);
-      judgeTitle.textContent = "⭕ 正解！（+15 XP）"; judgeTitle.style.color = "var(--success)";
-      if (currentMode === "review") { wrongList = wrongList.filter(item => item.q !== q.q); localStorage.setItem("jlpt_wrong", JSON.stringify(wrongList)); }
+      score++;
+      itemStats[key].ok++;
+      if (levelStats[lvKey]) levelStats[lvKey].ok++;
+      xp += 15;
+      localStorage.setItem("jlpt_xp", xp);
+      judgeTitle.textContent = "⭕ 正解！（+15 XP）";
+      judgeTitle.style.color = "var(--success)";
+      if (currentMode === "review") {
+        wrongList = wrongList.filter(item => item.q !== q.q);
+        localStorage.setItem("jlpt_wrong", JSON.stringify(wrongList));
+      }
     } else {
-      judgeTitle.textContent = `❌ 不正解... 正解は「${correctIdx + 1}. ${q.o[correctIdx]}」`; judgeTitle.style.color = "var(--danger)";
-      if (!wrongList.some(item => item.q === q.q)) { wrongList.push(q); localStorage.setItem("jlpt_wrong", JSON.stringify(wrongList)); }
+      judgeTitle.textContent = `❌ 不正解... 正解は「${correctIdx + 1}. ${q.o[correctIdx]}」`;
+      judgeTitle.style.color = "var(--danger)";
+      if (!wrongList.some(item => item.q === q.q)) {
+        wrongList.push(q);
+        localStorage.setItem("jlpt_wrong", JSON.stringify(wrongList));
+      }
     }
     updateHeaderStats();
+
     document.getElementById("exp-text").textContent = q.e || "";
     const dictBox = document.getElementById("dict-box");
     if (Array.isArray(q.dict) && q.dict.length > 0) {
-      dictBox.innerHTML = "<strong>📖 重要語彙メモ：</strong>" + q.dict.map(d => `<div>・<b>${d.w}</b>（${d.r}）：${d.m}</div>`).join("");
+      dictBox.innerHTML = "<strong>📖 重要語彙メモ：</strong>" +
+        q.dict.map(d => `<div>・<b>${d.w}</b>（${d.r}）：${d.m}</div>`).join("");
       dictBox.classList.remove("hidden");
-    } else { dictBox.classList.add("hidden"); }
-    document.getElementById("next-btn").textContent = currentIndex + 1 < questions.length ? "次の問題へ ➔" : "結果を見る 📊";
+    } else {
+      dictBox.classList.add("hidden");
+    }
+
+    document.getElementById("next-btn").textContent =
+      currentIndex + 1 < questions.length ? "次の問題へ ➔" : "結果・判定を見る 📊";
     document.getElementById("feedback-box").classList.remove("hidden");
   }
 
   async function askAIWhy() {
-    const q = questions[currentIndex], replyBox = document.getElementById("ai-reply-box");
-    replyBox.textContent = "🤖 AI先生が解説を作成中..."; replyBox.classList.remove("hidden");
-    try { const data = await callQuizAPI({ action: "ask", q: q.q, wrong: lastUserChoice, correct: q.o[Number(q.a)] }); replyBox.textContent = "👩‍🏫 AI先生：\n" + data.text; }
-    catch (e) { replyBox.textContent = "エラー: " + e.message; }
+    const q = questions[currentIndex];
+    const replyBox = document.getElementById("ai-reply-box");
+    replyBox.textContent = "🤖 AI先生が解説を作成中...";
+    replyBox.classList.remove("hidden");
+    try {
+      const data = await callQuizAPI({
+        action: "ask",
+        q: q.q,
+        wrong: lastUserChoice,
+        correct: q.o[Number(q.a)]
+      });
+      replyBox.textContent = "👩‍🏫 AI先生：\n" + data.text;
+    } catch (e) {
+      replyBox.textContent = "エラー: " + e.message;
+    }
   }
 
   async function translateExp(lang) {
-    const q = questions[currentIndex], replyBox = document.getElementById("ai-reply-box");
-    replyBox.textContent = `🌐 ${lang} に翻訳中...`; replyBox.classList.remove("hidden");
-    try { const data = await callQuizAPI({ action: "translate", lang, text: q.e }); replyBox.textContent = `🌐 [${lang}]\n` + data.text; }
-    catch (e) { replyBox.textContent = "エラー: " + e.message; }
+    const q = questions[currentIndex];
+    const replyBox = document.getElementById("ai-reply-box");
+    replyBox.textContent = `🌐 ${lang} に翻訳中...`;
+    replyBox.classList.remove("hidden");
+    try {
+      const data = await callQuizAPI({
+        action: "translate",
+        lang: lang,
+        text: q.e
+      });
+      replyBox.textContent = `🌐 [${lang}]\n` + data.text;
+    } catch (e) {
+      replyBox.textContent = "エラー: " + e.message;
+    }
   }
 
-  function nextQuestion() { window.speechSynthesis.cancel(); if (currentIndex + 1 < questions.length) { currentIndex++; renderQuestion(); } else { showResult(); } }
+  function nextQuestion() {
+    window.speechSynthesis.cancel();
+    if (currentIndex + 1 < questions.length) {
+      currentIndex++;
+      renderQuestion();
+    } else {
+      showResult();
+    }
+  }
 
   function showResult() {
-    document.getElementById("quiz-area").classList.add("hidden"); document.getElementById("result-area").classList.remove("hidden");
+    document.getElementById("quiz-area").classList.add("hidden");
+    document.getElementById("result-area").classList.remove("hidden");
     const pct = Math.round((score / questions.length) * 100);
-    document.getElementById("res-score").textContent = `${pct}%`; document.getElementById("res-detail").textContent = `${questions.length}問中 ${score}問 正解！`;
+    const estScore = Math.round((pct / 100) * 180);
+    document.getElementById("res-score").textContent = `${pct}%（約 ${estScore} / 180点）`;
+    document.getElementById("res-detail").textContent = `${questions.length}問中 ${score}問 正解！`;
+
+    const judgeBox = document.getElementById("level-judge-box");
+    const jTitle = document.getElementById("level-judge-title");
+    const jDesc = document.getElementById("level-judge-desc");
+    judgeBox.classList.remove("hidden");
+
+    if (currentMode === "diag") {
+      const n2Rate = levelStats.N2.total ? levelStats.N2.ok / levelStats.N2.total : 0;
+      const n3Rate = levelStats.N3.total ? levelStats.N3.ok / levelStats.N3.total : 0;
+      const n4Rate = levelStats.N4.total ? levelStats.N4.ok / levelStats.N4.total : 0;
+      if (n2Rate >= 0.5 && n3Rate >= 0.5) {
+        jTitle.textContent = "🏆 診断結果：あなたは JLPT N2 相当レベルです！";
+        jDesc.textContent = "中上級レベルの語彙・文法力が身についています。N2合格に向けて長文読解・聴解の精度をさらに高めましょう。";
+      } else if (n3Rate >= 0.5 && n4Rate >= 0.5) {
+        jTitle.textContent = "🎯 診断結果：あなたは JLPT N3 相当レベルです！";
+        jDesc.textContent = "日常会話・中級文法の基礎がしっかりしています。N3合格圏内、またはN2へのステップアップを目指せる実力です。";
+      } else if (n4Rate >= 0.5) {
+        jTitle.textContent = "📘 診断結果：あなたは JLPT N4 相当レベルです！";
+        jDesc.textContent = "基礎的な日本語力はバッチリです。次はN3レベルの接続表現や語彙を増やしていきましょう。";
+      } else {
+        jTitle.textContent = "🌱 診断結果：N4 基礎固めスタートレベルです！";
+        jDesc.textContent = "まずはN4の基本漢字・基本文型から復習帳を使って少しずつ定着させていきましょう！";
+      }
+    } else if (currentMode === "mock") {
+      const targetLv = document.getElementById("mock-level").value;
+      const passLine = targetLv === "N3" ? 95 : 90;
+      if (estScore >= passLine) {
+        jTitle.textContent = `🎉 模擬試験判定：【${targetLv} 合格圏内！】`;
+        jDesc.textContent = `合格基準（${passLine}点）を上回るペースです！本番でもこの調子で弱点をなくしていきましょう。`;
+      } else {
+        jTitle.textContent = `🔥 模擬試験判定：【${targetLv} 合格まであと一歩！】`;
+        jDesc.textContent = `合格基準（${passLine}点）まであと約 ${passLine - estScore} 点です。下の正答率が低い項目をAIピンポイントで特訓しましょう。`;
+      }
+    } else {
+      jTitle.textContent = pct >= 80 ? "🌟 素晴らしい正答率です！" : pct >= 50 ? "👍 順調に力がついています！" : "💪 復習帳で苦手を克服しましょう！";
+      jDesc.textContent = "間違えた問題は自動的に「弱点復習帳」に保存されています。";
+    }
+
     const breakdown = document.getElementById("res-breakdown");
-    breakdown.innerHTML = "<h3 style='font-size:0.95rem; margin-bottom:8px;'>分野・項目別正答率</h3>";
+    breakdown.innerHTML = "<h3 style='font-size:0.95rem; margin-bottom:8px;'>分野・構成要素別正答率</h3>";
     Object.keys(itemStats).forEach(k => {
-      const st = itemStats[k], p = Math.round((st.ok / st.total) * 100);
-      breakdown.innerHTML += `<div class="bar-row"><div class="bar-label"><span>${k}</span><span>${st.ok}/${st.total} (${p}%)</span></div><div class="bar-bg"><div class="bar-fill" style="width:${p}%"></div></div></div>`;
+      const st = itemStats[k];
+      const p = Math.round((st.ok / st.total) * 100);
+      breakdown.innerHTML += `
+        <div class="bar-row">
+          <div class="bar-label"><span>${k}</span><span>${st.ok}/${st.total} (${p}%)</span></div>
+          <div class="bar-bg"><div class="bar-fill" style="width:${p}%"></div></div>
+        </div>
+      `;
     });
   }
 
-  function closeResult() { switchTab(currentMode); }
+  function closeResult() {
+    switchTab(currentMode);
+  }
 </script>
 </body>
 </html>
