@@ -172,12 +172,14 @@
     <div class="badge" id="rank-display">初級チャレンジャー</div>
   </div>
 
-  <div class="tabs">
-    <button class="tab-btn active" onclick="switchTab('practice')">AIピンポイント</button>
+    <div class="tabs" style="grid-template-columns: repeat(5, 1fr);">
+    <button class="tab-btn active" onclick="switchTab('practice')">AI特訓</button>
     <button class="tab-btn" onclick="switchTab('mock')">模擬試験</button>
     <button class="tab-btn" onclick="switchTab('diag')">実力診断</button>
-    <button class="tab-btn" onclick="switchTab('review')">弱点復習帳</button>
+    <button class="tab-btn" onclick="switchTab('review')">復習帳</button>
+    <button class="tab-btn" onclick="switchTab('stats')">📊 分析</button>
   </div>
+
 
   <!-- 1. AIピンポイント特訓 -->
   <div id="tab-practice" class="tab-content">
@@ -286,6 +288,20 @@
       </p>
       <button class="btn-primary" onclick="startReview()">🔄 間違えた問題を解き直す</button>
       <button class="btn-outline" onclick="clearWrong()">履歴をリセットする</button>
+    </div>
+  </div>
+  <!-- 5. 得意・苦手レーダーグラフ分析 -->
+  <div id="tab-stats" class="tab-content hidden">
+    <div class="card">
+      <h2>📊 得意・苦手分野 レーダーチャート</h2>
+      <p style="font-size:0.85rem; color:var(--muted); margin-bottom:12px;">
+        これまでの演習結果から、あなたの分野別バランスを自動分析します。
+      </p>
+      <div style="text-align:center; margin: 10px 0;">
+        <canvas id="radar-canvas" width="320" height="320" style="max-width:100%;"></canvas>
+      </div>
+      <div id="radar-summary" style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:10px; padding:14px; margin-top:12px; font-size:0.92rem;"></div>
+      <button class="btn-outline" style="margin-top:12px;" onclick="resetAllStats()">分析データをリセットする</button>
     </div>
   </div>
 
