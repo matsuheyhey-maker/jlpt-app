@@ -29,7 +29,7 @@ export default async function handler(req, res) {
                n.indexOf("audio") === -1 &&
                n.indexOf("embedding") === -1;
       });
-      const flash = valid.find(function(m) { return m.name.indexOf("flash") !== -1; });
+      const flash = valid.find(function(m) { return m.name.indexOf("lite") !== -1; }) || valid.find(function(m) { return m.name.indexOf("flash") !== -1; });
       return flash ? flash.name : (valid[0] ? valid[0].name : "models/gemini-2.5-flash");
     }
 
