@@ -291,7 +291,7 @@
 
   <!-- ローディング表示 -->
   <div id="loading-area" class="card loading-spinner hidden">
-    <div style="font-size:1.3rem; margin-bottom:6px;">🤖 AIが問題を作成中...</div>
+    <div style="font-size:1.3rem; margin-bottom:6px;">🤖 AIが出題委員として問題を作成中...</div>
     <p style="font-size:0.85rem; color:var(--muted);">数秒ほどお待ちください</p>
   </div>
 
@@ -596,76 +596,19 @@
     document.getElementById("ai-reply-box").classList.add("hidden");
   }
 
-    // 音声リストを事前に読み込んでおく
-  if ("speechSynthesis" in window) {
-    window.speechSynthesis.getVoices();
-    window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
-  }
-
-  function speakAudio() {
+   function speakAudio() {
     const q = questions[currentIndex];
     if (!q.audio) return;
     window.speechSynthesis.cancel();
 
+    // 1. 「漢字(よみ)」は「よみ」だけに置き換え、音読・訓読みの誤読を完全防止
+    // 2. その他の括弧（）内のト書きは読み上げ対象から除外
     function cleanForSpeech(str) {
       return str
         .replace(/[一-龠々]+[\(（]([ぁ-んァ-ヶー]+)[\)）]/g, "$1")
         .replace(/[\(（][^\)）]*[\)）]/g, "")
-        .replace(/\s+/g, " ")
         .trim();
     }
-
-    // 改行がなくても「男：」「女：」が出てくるたびに強制的にセリフを分割
-    const normalized = q.audio.replace(/\s*(男|男性|男子|男の人|女|女性|女子|女の人)[：:]/g, "\n$1：");
-    const lines = normalized.split(/\n+/).map(l => l.trim()).filter(Boolean);
-
-    const voices = window.speechSynthesis.getVoices();
-    const jaVoices = voices.filter(v => v.lang && v.lang.toLowerCase().includes("ja"));
-
-    // 最も滑らかな自然な日本語音声（Nanami / Google / Keita / Ichiroなど）を優先選択
-    const femaleVoice =
-      jaVoices.find(v => /nanami|google|kyoko|haruka|ayumi/i.test(v.name)) || jaVoices[0];
-    const maleVoice =
-      jaVoices.find(v => /keita|ichiro|otoya/i.test(v.name)) || femaleVoice;
-
-    lines.forEach(line => {
-      let isMale = false;
-      let isFemale = false;
-      let text = line;
-
-      if (/^(男|男性|男子|男の人)[：:]/.test(text)) {
-        isMale = true;
-        text = text.replace(/^(男|男性|男子|男の人)[：:]\s*/, "");
-      } else if (/^(女|女性|女子|女の人)[：:]/.test(text)) {
-        isFemale = true;
-        text = text.replace(/^(女|女性|女子|女の人)[：:]\s*/, "");
-      }
-
-      const speechText = cleanForSpeech(text);
-      if (!speechText) return;
-
-      const uttr = new SpeechSynthesisUtterance(speechText);
-      uttr.lang = "ja-JP";
-
-      if (isMale) {
-        if (maleVoice) uttr.voice = maleVoice;
-        // 別々の音声エンジンがあれば自然な標準ピッチ、同じ音声なら低音に調整
-        uttr.pitch = (maleVoice && femaleVoice && maleVoice.name !== femaleVoice.name) ? 0.98 : 0.72;
-        uttr.rate = 0.98;
-      } else if (isFemale) {
-        if (femaleVoice) uttr.voice = femaleVoice;
-        uttr.pitch = (maleVoice && femaleVoice && maleVoice.name !== femaleVoice.name) ? 1.04 : 1.25;
-        uttr.rate = 1.02;
-      } else {
-        if (femaleVoice) uttr.voice = femaleVoice;
-        uttr.pitch = 1.0;
-        uttr.rate = 1.0;
-      }
-
-      window.speechSynthesis.speak(uttr);
-    });
-  }
-
 
     // 「男：」「女：」ごとに行を分割して、男性は低め・女性は高めの声で自然に交互再生
     const lines = q.audio.split(/\n+/).map(l => l.trim()).filter(Boolean);
