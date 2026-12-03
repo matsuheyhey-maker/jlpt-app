@@ -476,15 +476,19 @@
       xp >= 100 ? "学習継続ルーキー" : "初級チャレンジャー";
   }
 
-  function switchTab(tabName) {
+    function switchTab(tabName) {
     document.querySelectorAll(".tab-btn").forEach((btn, idx) => {
-      btn.classList.toggle("active", ["practice", "mock", "diag", "review"][idx] === tabName);
+      btn.classList.toggle("active", ["practice", "mock", "diag", "review", "stats"][idx] === tabName);
     });
     document.querySelectorAll(".tab-content").forEach(el => el.classList.add("hidden"));
     document.getElementById("tab-" + tabName).classList.remove("hidden");
     document.getElementById("quiz-area").classList.add("hidden");
     document.getElementById("result-area").classList.add("hidden");
+    if (tabName === "stats") {
+      renderRadarChart();
+    }
   }
+
 
   async function callQuizAPI(payload) {
     const res = await fetch("/api/quiz", {
@@ -736,6 +740,7 @@
       }
     }
     updateHeaderStats();
+    recordRadarStat(q.g || q.item || "", isCorrect);
 
     document.getElementById("exp-text").textContent = q.e || "";
     const dictBox = document.getElementById("dict-box");
