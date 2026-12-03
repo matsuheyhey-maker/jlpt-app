@@ -9,7 +9,7 @@ export default async function handler(req, res) {
     const action = body.action || "generate";
 
     // URLが自動翻訳やコピーで崩れないように分割結合
-    const host = "https://" + "generativelanguage" + "://";
+    const host = ["https", "://generativelanguage", ".googleapis", ".com/v1beta/"].join("");
 
     async function getActiveModel() {
       const listRes = await fetch(host + "models", {
