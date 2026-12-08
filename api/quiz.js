@@ -7,9 +7,8 @@ export default async function handler(req, res) {
   try {
     const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {});
     const action = body.action || "generate";
-    const host = ["https", "://generativelanguage", ".googleapis", ".com/v1beta/"].join("");
+    const host = "https://googleapis.com";
 
-    // 1. Gemini AI音声生成（男女マルチスピーカー対応）
     if (action === "tts") {
       const cleanScript = (body.text || "")
         .replace(/[一-龠々]+[\(（]([ぁ-んァ-ヶー]+)[\)）]/g, "$1")
@@ -25,10 +24,7 @@ export default async function handler(req, res) {
       for (let i = 0; i < ttsModels.length; i++) {
         const ttsRes = await fetch(host + ttsModels[i] + ":generateContent", {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "x-goog-api-key": apiKey
-          },
+          headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
           body: JSON.stringify({
             contents: [{ parts: [{ text: ttsPrompt }] }],
             generationConfig: {
@@ -67,7 +63,6 @@ export default async function handler(req, res) {
       return res.status(500).json({ error: "AI音声生成エラー: " + lastErr });
     }
 
-    // 2. テキスト生成用モデル自動取得
     async function getActiveModel() {
       const listRes = await fetch(host + "models", {
         headers: { "x-goog-api-key": apiKey }
@@ -95,10 +90,7 @@ export default async function handler(req, res) {
       const modelName = await getActiveModel();
       const response = await fetch(host + modelName + ":generateContent", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-goog-api-key": apiKey
-        },
+        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
         body: JSON.stringify({
           contents: [{ parts: [{ text: textPrompt }] }]
         })
@@ -127,33 +119,34 @@ export default async function handler(req, res) {
       const reply = await callGemini(transPrompt);
       return res.status(200).json({ text: reply });
     }
-        if (action === "word_lookup") {
+
+    if (action === "word_lookup") {
       const wordPrompt = "日本語の単語「" + body.word + "」について、JLPT学習者向けに以下の形式で簡潔に意味を教えてください（4行以内）：\n・読み方（ひらがな）：\n・やさしい日本語の意味：\n・English / Tiếng Việt / नेपाली / မြန်မာ での短い訳：";
       const reply = await callGemini(wordPrompt);
       return res.status(200).json({ text: reply });
     }
 
-           // 3. ロールプレイ対話（相手役の返答 ＋ ミッション達成判定）
     if (action === "rp_chat") {
+      const turnCount = Number(body.turnCount || 1);
       const rpPrompt =
         "あなたは日本語会話ロールプレイの相手役です。以下の設定になりきって、実際の日常会話と同じように短く自然な日本語（1〜2文）で返答してください。\n" +
         "【設定】" + body.persona + "\n" +
         "【学習者の達成ミッション】" + body.mission + "\n" +
+        "【現在の会話往復数】" + turnCount + "往復目\n" +
         "【これまでの会話】\n" + body.history + "\n" +
         "【最重要ルール】\n" +
         "1. 誘導質問の禁止：学習者が自分からミッションの項目を言い出すまで、あなたから内容を先回りして聞いたりヒントを出したりすることは絶対に禁止です。\n" +
-        "2. 単語のみの発言への対応：学習者の直前の発言が「予約」「熱」「休み」「キャンセル」などの【単語だけ・極端に短い言葉】だった場合は、ミッション達成(true)にせず、「単語だけだと会話になりません。もう少し詳しくお話しいただけますか？」「〇〇をどうしたいのですか？」と、文章で話すように促す返答をしてください。\n" +
-        "3. ①だけ文章で伝えられた場合は、「かしこまりました。他には何かございますか？」「うん、それで？」と受け止めるだけにし、②を自分から切り出すのを待つこと。\n" +
+        "2. 単語のみの発言への対応：学習者の発言が「予約」「熱」「休み」などの単語だけだった場合は、「単語だけだと会話になりません。もう少し文章でお話しいただけますか？」と促すこと。\n" +
+        "3. 深掘り質問：ミッションを伝えただけで即終了せず、日時・理由・条件のすり合わせなどの確認質問を必ず1つ投げかけて会話を続けてください。\n" +
+        "4. 終了条件：最低4往復以上のキャッチボールが行われ、すべて完了したときだけ done を true にすること。\n" +
         "【厳守】必ず以下のJSON形式のみ出力してください（マークダウン記号は不要）:\n" +
-        "{\"reply\":\"相手役の返答セリフ（ふりがな括弧は絶対に入れないこと）\",\"achieved\":[true,false],\"done\":false}\n" +
-        "※achievedはミッション各項目の達成状況(true/falseの配列)、すべて文章で達成されたらdoneをtrueにして会話を自然に締めくくること。";
+        "{\"reply\":\"相手役の返答セリフ（ふりがな括弧は絶対に入れないこと）\",\"achieved\":[true,false],\"done\":false}";
 
       const raw = await callGemini(rpPrompt);
       const clean = raw.replace(/```json|```/g, "").trim();
       return res.status(200).setHeader("Content-Type", "application/json").send(clean);
     }
 
-    // 4. ロールプレイ終了後の採点・フィードバック
     if (action === "rp_eval") {
       const evalPrompt =
         "あなたは日本語教師です。以下のロールプレイ会話を見て、学習者の日本語を採点・講評してください。\n" +
@@ -162,7 +155,7 @@ export default async function handler(req, res) {
         "【会話履歴】\n" + body.history + "\n" +
         "以下の項目でわかりやすく出力してください（300文字以内）：\n" +
         "・総合スコア：〇〇 / 100点\n" +
-        "・ミッション達成度（自発的に文章で伝えられたか）：\n" +
+        "・会話のキャッチボール力：\n" +
         "・相手の年齢・立場に合った敬語・話し方ができたか：\n" +
         "・もっと自然になる表現アドバイス：";
 
@@ -170,23 +163,23 @@ export default async function handler(req, res) {
       return res.status(200).json({ text: feedback });
     }
 
-    // 5. ロールプレイのシチュエーション・ペルソナ無限自動生成（最初のセリフは短文のみ・誘導なし）
     if (action === "rp_scenario") {
       const genPrompt =
-        "日本語学習者向けに、日本の日常生活・アルバイト・会社・病院・役所・お店・交通機関などからランダムな1場面を選び、実践的な会話ロールプレイの設定を1つ新しく作成してください。\n" +
+        "日本語学習者向けに、日本の日常生活・アルバイト・会社・病院・役所・お店などからランダムな1場面を選び、会話のキャッチボールが続くロールプレイ設定を1つ作成してください。\n" +
         "※毎回違う年齢（20代〜70代）・性別・職業・リアルなシチュエーションを作ること。\n" +
-        "※opener（最初のセリフ）は、「いらっしゃいませ。」「こんにちは。どうなさいましたか？」「お疲れさま。どうしたの？」のように10〜20文字程度の短い挨拶・呼びかけのみにし、用件のヒントや誘導は一切含めないこと。\n" +
-        "※ミッション②は、相手からは絶対に聞き出さず、学習者自身が「あ、それと…」「もう一つお願いがあるのですが…」と自分から切り出して伝える必要がある内容にすること。\n" +
+        "※opener（最初のセリフ）は、「いらっしゃいませ。」「こんにちは。どうなさいましたか？」「お疲れさま。どうしたの？」のように10〜20文字程度の短い挨拶・呼びかけのみにし、誘導は一切含めないこと。\n" +
         "【厳守】必ず以下のJSON形式のみ出力してください（マークダウン記号は不要）：\n" +
-        "{\"role\":\"相手の職業・立場（例：内科の受付、コンビニの店長、70代の近所の人）\",\"ageLabel\":\"年齢と性別（例：40代・男性、70代・女性）\",\"ageGroup\":\"youngまたはmiddleまたはsenior\",\"gender\":\"maleまたはfemale\",\"outfit\":\"medicalまたはshopまたはsuitまたはcasual\",\"mood\":\"smileまたはnormalまたはpain\",\"trait\":\"性格と話し方の特徴（年齢に合った自然な口調を1文で）\",\"opener\":\"相手の最初の短い挨拶セリフ（ふりがな括弧なし）\",\"missions\":[\"①学習者が最初に伝えるメインの用件\",\"②相手から聞かれる前に、学習者自身が切り出して伝えるべき追加の用件・条件\"]}";
+        "{\"role\":\"相手の職業・立場\",\"ageLabel\":\"年齢と性別（例：40代・男性）\",\"ageGroup\":\"youngまたはmiddleまたはsenior\",\"gender\":\"maleまたはfemale\",\"outfit\":\"medicalまたはshopまたはsuitまたはcasual\",\"mood\":\"smileまたはnormalまたはpain\",\"trait\":\"性格と話し方の特徴（1文）\",\"opener\":\"相手の最初の短い挨拶セリフ（ふりがな括弧なし）\",\"missions\":[\"①最初に伝える用件\",\"②会話の流れの中で自分から切り出して伝える追加の要望・条件\"]}";
 
       const raw = await callGemini(genPrompt);
       const clean = raw.replace(/```json|```/g, "").trim();
       return res.status(200).setHeader("Content-Type", "application/json").send(clean);
     }
 
-        let prompt = "";
-          const rule = "【厳守ルール】1.選択肢4つは全て異なる文字列にすること(重複禁止)。2.表記問題は送り仮名違いや似た漢字の誤答を作ること。3.聴解のaudioには()ふりがなを入れないこと。4.問題文・選択肢・解説の難しい漢字には必ず「漢字（ふりがな）」の形式でふりがなを付けること。";
+    let prompt = "";
+    const rule = "【厳守ルール】1.選択肢4つは全て異なる文字列にすること(重複禁止)。2.表記問題は送り仮名違いや似た漢字の誤答を作ること。3.聴解のaudioには()ふりがなを入れないこと。4.問題文・選択肢・解説の難しい漢字には必ず「漢字（ふりがな）」の形式でふりがなを付けること。";
+
+    if (action === "mock_block") {
       const lv = body.lv || "N3";
       const sec = body.sec || "文字・語彙";
       const count = Math.min(body.count || 10, 10);
@@ -200,12 +193,6 @@ export default async function handler(req, res) {
       const gn = body.gn || "全ジャンル";
       prompt = "JLPT対策4択問題を3問作成。レベル「" + lv + "」、出題項目「" + gn + "」。" + rule + "★並べ替えや情報検索ポスター、聴解(男：〜 女：〜)も対象なら再現。JSON配列のみ出力:[{\"lv\":\"N4/N3/N2\",\"g\":\"文字・語彙/文法/読解/聴解\",\"item\":\"出題項目名\",\"q\":\"問題文\",\"audio\":\"\",\"dict\":[{\"w\":\"漢字語\",\"r\":\"よみ\",\"m\":\"意味\"}],\"o\":[\"選択肢1\",\"選択肢2\",\"選択肢3\",\"選択肢4\"],\"a\":0,\"e\":\"簡潔な解説\"}]";
     }
-    if (action === "word_lookup") {
-      const wordPrompt = "日本語の単語「" + body.word + "」について、JLPT学習者向けに以下の形式で簡潔に意味を教えてください（4行以内）：\n・読み方（ひらがな）：\n・やさしい日本語の意味：\n・English / Tiếng Việt / नेपाली / မြန်မာ での短い訳：";
-      const reply = await callGemini(wordPrompt);
-      return res.status(200).json({ text: reply });
-    }
-
 
     const rawOutput = await callGemini(prompt);
     const cleanJson = rawOutput.replace(/```json|```/g, "").trim();
