@@ -172,13 +172,15 @@
     <div class="badge" id="rank-display">初級チャレンジャー</div>
   </div>
 
-    <div class="tabs" style="grid-template-columns: repeat(5, 1fr);">
+     <div class="tabs" style="grid-template-columns: repeat(6, 1fr);">
     <button class="tab-btn active" onclick="switchTab('practice')">AI特訓</button>
     <button class="tab-btn" onclick="switchTab('mock')">模擬試験</button>
     <button class="tab-btn" onclick="switchTab('diag')">実力診断</button>
     <button class="tab-btn" onclick="switchTab('review')">復習帳</button>
     <button class="tab-btn" onclick="switchTab('stats')">📊 分析</button>
+    <button class="tab-btn" onclick="switchTab('roleplay')">💬 会話練習</button>
   </div>
+
 
 
   <!-- 1. AIピンポイント特訓 -->
@@ -488,7 +490,7 @@
 
     function switchTab(tabName) {
     document.querySelectorAll(".tab-btn").forEach((btn, idx) => {
-      btn.classList.toggle("active", ["practice", "mock", "diag", "review", "stats"][idx] === tabName);
+            btn.classList.toggle("active", ["practice", "mock", "diag", "review", "stats", "roleplay"][idx] === tabName);
     });
     document.querySelectorAll(".tab-content").forEach(el => el.classList.add("hidden"));
     document.getElementById("tab-" + tabName).classList.remove("hidden");
@@ -997,6 +999,126 @@
   }
 
   renderRadarChart();
+    const RP_TEMPLATES = {
+    hospital: [
+      { role: "内科クリニックの受付スタッフ", trait: "親切だが少し忙しい", opener: "こんにちは。今日はどうなさいましたか？", missions: ["①昨日の夜から熱と喉の痛みがあることを伝える", "②健康保険証を家に忘れたことを伝え、今日受診できるか確認する"] },
+      { role: "整形外科の理学療法士", trait: "丁寧で話しやすい", opener: "こんにちは。今日はどのあたりが痛みますか？", missions: ["①3日前から重い荷物を持ったあとに腰が痛いことを伝える", "②仕事で毎日立ち仕事をしていることを伝える"] }
+    ],
+    work: [
+      { role: "コンビニの店長", trait: "真面目だが優しい", opener: "お疲れさま。どうしたの？何か相談？", missions: ["①来週の金曜日のシフトを休みたいと伝える", "②代わりに土曜日の夜なら入れることを提案する"] }
+    ],
+    cityhall: [
+      { role: "市役所の窓口担当者", trait: "丁寧で事務的", opener: "いらっしゃいませ。本日はどのようなご用件でしょうか？", missions: ["①引っ越しをしたので住所変更の手続きをしたいと伝える", "②マイナンバーカード（または在留カード）を持っていることを伝える"] }
+    ],
+    shop: [
+      { role: "レストランの店員", trait: "丁寧で申し訳なさそう", opener: "お待たせいたしました。ご注文はお決まりでしょうか？", missions: ["①注文した料理が30分以上来ていないことを丁寧に伝える", "②あと10分で電車に乗らなければならないのでキャンセルできるか聞く"] }
+    ]
+  };
+
+  let rpState = { lv: "N3", persona: "", missions: [], achieved: [], history: [] };
+
+  function startRoleplay() {
+    const lv = document.getElementById("rp-level").value;
+    let scene = document.getElementById("rp-scene").value;
+    if (scene === "random") {
+      const keys = Object.keys(RP_TEMPLATES);
+      scene = keys[Math.floor(Math.random() * keys.length)];
+    }
+    const list = RP_TEMPLATES[scene] || RP_TEMPLATES.hospital;
+    const tpl = list[Math.floor(Math.random() * list.length)];
+
+    rpState = {
+      lv: lv,
+      persona: `役割：${tpl.role} / 性格・話し方：${tpl.trait} / 学習者レベル：${lv}`,
+      missions: tpl.missions,
+      achieved: tpl.missions.map(() => false),
+      history: [{ speaker: "AI", text: tpl.opener }]
+    };
+
+    document.getElementById("rp-stage").classList.remove("hidden");
+    document.getElementById("rp-eval-box").classList.add("hidden");
+    document.getElementById("rp-input").value = "";
+    renderRoleplayUI();
+    speakRoleplayLine(tpl.opener);
+  }
+
+  function renderRoleplayUI() {
+    const mBox = document.getElementById("rp-mission-box");
+    mBox.innerHTML = `<div style="font-weight:bold; color:#1e3a8a; margin-bottom:4px;">🎭 相手：${rpState.persona.split(" / ")[0]}</div>` +
+      `<div style="font-weight:bold; margin-bottom:4px;">🎯 達成ミッション：</div>` +
+      rpState.missions.map((m, i) => `<div>${rpState.achieved[i] ? "✅" : "⬜"} ${m}</div>`).join("");
+
+    const logBox = document.getElementById("rp-chat-log");
+    logBox.innerHTML = rpState.history.map(h => {
+      const isUser = h.speaker === "USER";
+      return `<div style="align-self:${isUser ? "flex-end" : "flex-start"}; max-width:82%; background:${isUser ? "#2563eb" : "#ffffff"}; color:${isUser ? "#ffffff" : "#1e293b"}; padding:10px 14px; border-radius:12px; border:1px solid #cbd5e1; font-size:0.95rem;">
+        <div>${h.text}</div>
+        ${!isUser ? `<button class="ai-mini-btn" style="margin-top:6px; font-size:0.75rem;" onclick="speakRoleplayLine('${h.text.replace(/'/g, "\\'")}')">🔊 音声再生</button>` : ""}
+      </div>`;
+    }).join("");
+    logBox.scrollTop = logBox.scrollHeight;
+  }
+
+  function speakRoleplayLine(text) {
+    if (!("speechSynthesis" in window)) return;
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "ja-JP";
+    u.rate = 0.95;
+    window.speechSynthesis.speak(u);
+  }
+
+  async function sendRoleplayMsg() {
+    const input = document.getElementById("rp-input");
+    const msg = input.value.trim();
+    if (!msg) return;
+    input.value = "";
+
+    rpState.history.push({ speaker: "USER", text: msg });
+    renderRoleplayUI();
+
+    const histText = rpState.history.map(h => (h.speaker === "USER" ? "学習者：" : "相手：") + h.text).join("\n");
+    try {
+      const data = await callQuizAPI({
+        action: "rp_chat",
+        persona: rpState.persona,
+        mission: rpState.missions.join(" / "),
+        history: histText
+      });
+      if (Array.isArray(data.achieved)) {
+        rpState.achieved = rpState.missions.map((_, i) => Boolean(data.achieved[i] || rpState.achieved[i]));
+      }
+      rpState.history.push({ speaker: "AI", text: data.reply || "はい、わかりました。" });
+      renderRoleplayUI();
+      speakRoleplayLine(data.reply);
+
+      if (data.done || rpState.achieved.every(Boolean)) {
+        setTimeout(() => finishRoleplay(), 800);
+      }
+    } catch (e) {
+      alert("会話エラー: " + e.message);
+    }
+  }
+
+  async function finishRoleplay() {
+    const evalBox = document.getElementById("rp-eval-box");
+    evalBox.textContent = "🤖 AI先生が会話内容とミッション達成度を採点中...";
+    evalBox.classList.remove("hidden");
+    const histText = rpState.history.map(h => (h.speaker === "USER" ? "学習者：" : "相手：") + h.text).join("\n");
+    try {
+      const data = await callQuizAPI({
+        action: "rp_eval",
+        lv: rpState.lv,
+        persona: rpState.persona,
+        mission: rpState.missions.join(" / "),
+        history: histText
+      });
+      evalBox.textContent = "📝 ロールプレイ採点レポート\n\n" + data.text;
+    } catch (e) {
+      evalBox.textContent = "採点エラー: " + e.message;
+    }
+  }
+
 </script>
 </body>
 </html>
