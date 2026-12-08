@@ -315,32 +315,15 @@
       <button class="btn-outline" style="margin-top:12px;" onclick="resetAllStats()">分析データをリセットする</button>
     </div>
   </div>
-  <!-- 6. 会話練習（ロールプレイ・プロトタイプ） -->
+   <!-- 6. 会話練習（ロールプレイ・プロトタイプ） -->
   <div id="tab-roleplay" class="tab-content hidden">
     <div class="card">
       <h2>💬 AI実践会話ロールプレイ</h2>
       <p style="font-size:0.85rem; color:var(--muted); margin-bottom:12px;">
-        ランダムに生成される相手と状況の中で、ミッション達成を目指して日本語で会話します。
+        毎回ランダムな年齢・立場の相手が登場します。相手の年齢に合わせて話し方を変え、2つのミッションを<strong>自分から</strong>伝えて達成しましょう！
       </p>
-      <div class="form-group">
-        <label>会話レベル</label>
-        <select id="rp-level">
-          <option value="N4">N4（やさしい日常会話）</option>
-          <option value="N3" selected>N3（職場・病院・手続き）</option>
-          <option value="N2">N2（敬語・ビジネス・トラブル対応）</option>
-        </select>
-      </div>
-      <div class="form-group">
-        <label>シチュエーション</label>
-        <select id="rp-scene">
-          <option value="random">🎲 ランダム（毎回違う設定を生成）</option>
-          <option value="hospital">🏥 病院の受付・診察室（将来の問診プロトタイプ）</option>
-          <option value="work">🏢 バイト先・職場の先輩への相談</option>
-          <option value="cityhall">🏛️ 市役所・銀行での手続き</option>
-          <option value="shop">🏪 お店・レストランでの要望・トラブル</option>
-        </select>
-      </div>
       <button class="btn-ai" onclick="startRoleplay()">🎬 新しいシチュエーションで会話スタート</button>
+
 
       <!-- 対話エリア -->
       <div id="rp-stage" class="hidden" style="margin-top:16px; border-top:2px solid #e2e8f0; padding-top:14px;">
@@ -1217,21 +1200,42 @@
 
   let rpState = { lv: "N3", persona: "", avatarSvg: "", ageLabel: "", missions: [], achieved: [], history: [] };
 
-  function startRoleplay() {
-    const lv = document.getElementById("rp-level").value;
-    let scene = document.getElementById("rp-scene").value;
-    if (scene === "random") {
-      const keys = Object.keys(RP_TEMPLATES);
-      scene = keys[Math.floor(Math.random() * keys.length)];
+   async function startRoleplay() {
+    const startBtn = document.querySelector("#tab-roleplay .btn-ai");
+    const origBtnText = "🎬 新しいシチュエーションで会話スタート";
+
+    if (startBtn) {
+      startBtn.disabled = true;
+      startBtn.textContent = "🤖 AIが新しいシチュエーションと相手を作成中...";
     }
-    const list = RP_TEMPLATES[scene] || RP_TEMPLATES.hospital;
-    const tpl = list[Math.floor(Math.random() * list.length)];
+
+    let tpl = null;
+    try {
+      tpl = await callQuizAPI({ action: "rp_scenario" });
+      if (!tpl || !tpl.role || !tpl.opener || !Array.isArray(tpl.missions)) {
+        throw new Error("invalid scenario");
+      }
+    } catch (e) {
+      const keys = Object.keys(RP_TEMPLATES);
+      const fallbackScene = keys[Math.floor(Math.random() * keys.length)];
+      const list = RP_TEMPLATES[fallbackScene] || RP_TEMPLATES.hospital;
+      tpl = list[Math.floor(Math.random() * list.length)];
+    } finally {
+      if (startBtn) {
+        startBtn.disabled = false;
+        startBtn.textContent = origBtnText;
+      }
+    }
 
     rpState = {
-      lv: lv,
-      ageLabel: tpl.ageLabel,
-      avatarSvg: createPersonaAvatarSVG(tpl.ageGroup, tpl.gender, tpl.outfit, tpl.mood),
-      persona: `役割：${tpl.role}（${tpl.ageLabel}） / 性格・話し方：${tpl.trait} / 学習者レベル：${lv}`,
+      ageLabel: tpl.ageLabel || "30代・男性",
+      avatarSvg: createPersonaAvatarSVG(
+        tpl.ageGroup || "middle",
+        tpl.gender || "male",
+        tpl.outfit || "casual",
+        tpl.mood || "normal"
+      ),
+      persona: `役割：${tpl.role}（${tpl.ageLabel || ""}） / 性格・話し方：${tpl.trait || ""}`,
       missions: tpl.missions,
       achieved: tpl.missions.map(() => false),
       history: [{ speaker: "AI", text: tpl.opener }]
