@@ -315,6 +315,46 @@
       <button class="btn-outline" style="margin-top:12px;" onclick="resetAllStats()">分析データをリセットする</button>
     </div>
   </div>
+  <!-- 6. 会話練習（ロールプレイ・プロトタイプ） -->
+  <div id="tab-roleplay" class="tab-content hidden">
+    <div class="card">
+      <h2>💬 AI実践会話ロールプレイ</h2>
+      <p style="font-size:0.85rem; color:var(--muted); margin-bottom:12px;">
+        ランダムに生成される相手と状況の中で、ミッション達成を目指して日本語で会話します。
+      </p>
+      <div class="form-group">
+        <label>会話レベル</label>
+        <select id="rp-level">
+          <option value="N4">N4（やさしい日常会話）</option>
+          <option value="N3" selected>N3（職場・病院・手続き）</option>
+          <option value="N2">N2（敬語・ビジネス・トラブル対応）</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>シチュエーション</label>
+        <select id="rp-scene">
+          <option value="random">🎲 ランダム（毎回違う設定を生成）</option>
+          <option value="hospital">🏥 病院の受付・診察室（将来の問診プロトタイプ）</option>
+          <option value="work">🏢 バイト先・職場の先輩への相談</option>
+          <option value="cityhall">🏛️ 市役所・銀行での手続き</option>
+          <option value="shop">🏪 お店・レストランでの要望・トラブル</option>
+        </select>
+      </div>
+      <button class="btn-ai" onclick="startRoleplay()">🎬 新しいシチュエーションで会話スタート</button>
+
+      <!-- 対話エリア -->
+      <div id="rp-stage" class="hidden" style="margin-top:16px; border-top:2px solid #e2e8f0; padding-top:14px;">
+        <div id="rp-mission-box" style="background:#eff6ff; border:1px solid #93c5fd; border-radius:10px; padding:12px; margin-bottom:12px; font-size:0.9rem;"></div>
+        <div id="rp-chat-log" style="max-height:320px; overflow-y:auto; display:flex; flex-direction:column; gap:10px; padding:10px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:10px; margin-bottom:12px;"></div>
+        <div style="display:flex; gap:8px;">
+          <input type="text" id="rp-input" placeholder="日本語で返答を入力（例：すみません、予約をしたいのですが…）" style="flex:1; padding:12px; border-radius:10px; border:1px solid #cbd5e1; font-size:1rem;" onkeydown="if(event.key==='Enter') sendRoleplayMsg()">
+          <button class="btn-primary" style="width:auto; padding:0 18px;" onclick="sendRoleplayMsg()">送信</button>
+        </div>
+        <button class="btn-outline" style="margin-top:10px;" onclick="finishRoleplay()">🏁 会話を終了してAIに採点してもらう</button>
+        <div id="rp-eval-box" class="ai-reply-box hidden" style="margin-top:12px;"></div>
+      </div>
+    </div>
+  </div>
 
 
   <!-- ローディング表示 -->
