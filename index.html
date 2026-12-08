@@ -468,15 +468,23 @@
     };
   }
 
-  // 「漢字(かんじ)」形式をふりがなルビHTMLに変換
+   // 「漢字（ふりがな）」形式を保ちつつ、すべての漢字語句をクリックして意味検索できるようにする
   function formatRubyText(str) {
     if (!str) return "";
-    const escaped = str
+    let escaped = str
       .replace(/&/g, "&amp;")
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;");
-    return escaped.replace(/([一-龠々]+)\(([ぁ-んァ-ヶー]+)\)/g, "<ruby>$1<rt>$2</rt></ruby>");
+
+    // 万が一「ひらがな(漢字)」になっていたら「漢字（ふりがな）」に自動補正
+    escaped = escaped.replace(/([ぁ-んァ-ヶー]+)[\(（]([一-龠々]+)[\)）]/g, "$2（$1）");
+    // 半角括弧のふりがなも全角「漢字（ふりがな）」に統一
+    escaped = escaped.replace(/([一-龠々]+)\(([ぁ-んァ-ヶー]+)\)/g, "$1（$2）");
+
+    // すべての漢字熟語・漢字をクリック可能なリンク風スパンに変換
+    return escaped.replace(/([一-龠々]+)/g, '<span class="dict-word" onclick="lookupWord(event, \'$1\')" style="border-bottom:1px dotted #3b82f6; cursor:pointer; color:inherit;" title="クリックして意味を検索">$1</span>');
   }
+
 
   let xp = parseInt(localStorage.getItem("jlpt_xp") || "0");
   let wrongList = JSON.parse(localStorage.getItem("jlpt_wrong") || "[]");
@@ -780,7 +788,8 @@
        recordRadarStat(q.g || q.item || "", isCorrect, q.lv || "N3");
 
 
-    document.getElementById("exp-text").textContent = q.e || "";
+       document.getElementById("exp-text").innerHTML = formatRubyText(q.e || "");
+
     const dictBox = document.getElementById("dict-box");
     if (Array.isArray(q.dict) && q.dict.length > 0) {
       dictBox.innerHTML = "<strong>📖 重要語彙メモ：</strong>" +
@@ -1391,6 +1400,34 @@
     };
 
     recognition.start();
+  }
+  let wordCache = {};
+
+  async function lookupWord(event, word) {
+    if (event) event.stopPropagation();
+    let popup = document.getElementById("word-popup-box");
+    if (!popup) {
+      popup = document.createElement("div");
+      popup.id = "word-popup-box";
+      popup.style.cssText = "position:fixed; bottom:16px; left:50%; transform:translateX(-50%); width:92%; max-width:520px; background:#0f172a; color:#f8fafc; padding:16px; border-radius:14px; box-shadow:0 10px 25px rgba(0,0,0,0.35); z-index:9999; font-size:0.92rem; line-height:1.6; border:1px solid #38bdf8;";
+      document.body.appendChild(popup);
+    }
+
+    popup.classList.remove("hidden");
+    if (wordCache[word]) {
+      popup.innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;"><strong style="color:#38bdf8; font-size:1.05rem;">📖 「${word}」の意味</strong><button onclick="document.getElementById('word-popup-box').classList.add('hidden')" style="width:auto; padding:2px 10px; background:#334155; color:white; border:none; border-radius:6px; cursor:pointer;">✕</button></div><div style="white-space:pre-wrap;">${wordCache[word]}</div>`;
+      return;
+    }
+
+    popup.innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center;"><strong style="color:#38bdf8;">📖 「${word}」を検索中...</strong><button onclick="document.getElementById('word-popup-box').classList.add('hidden')" style="width:auto; padding:2px 10px; background:#334155; color:white; border:none; border-radius:6px; cursor:pointer;">✕</button></div>`;
+
+    try {
+      const data = await callQuizAPI({ action: "word_lookup", word: word });
+      wordCache[word] = data.text;
+      popup.innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;"><strong style="color:#38bdf8; font-size:1.05rem;">📖 「${word}」の意味</strong><button onclick="document.getElementById('word-popup-box').classList.add('hidden')" style="width:auto; padding:2px 10px; background:#334155; color:white; border:none; border-radius:6px; cursor:pointer;">✕</button></div><div style="white-space:pre-wrap;">${data.text}</div>`;
+    } catch (e) {
+      popup.innerHTML = `<div>検索エラー: ${e.message}</div>`;
+    }
   }
 
 </script>
