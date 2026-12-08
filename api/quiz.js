@@ -127,13 +127,16 @@ export default async function handler(req, res) {
       const reply = await callGemini(transPrompt);
       return res.status(200).json({ text: reply });
     }
-    // 3. ロールプレイ対話（相手役の返答 ＋ ミッション達成判定）
+       // 3. ロールプレイ対話（相手役の返答 ＋ ミッション達成判定）
     if (action === "rp_chat") {
       const rpPrompt =
         "あなたは日本語会話ロールプレイの相手役です。以下の設定になりきって自然な日本語で1〜3文で返答してください。\n" +
         "【設定】" + body.persona + "\n" +
         "【学習者の達成ミッション】" + body.mission + "\n" +
         "【これまでの会話】\n" + body.history + "\n" +
+        "【最重要ルール】\n" +
+        "・学習者が自分から②のミッションについて発言するまで、あなた（相手役）から②の内容を先回りして質問したり誘導したりすることは絶対に禁止です（例：保険証や代わりのシフト等について自分から聞かない）。\n" +
+        "・①だけ伝えられた場合は、①への自然な相槌や『かしこまりました。他に何かございますか？』『うん、それで？』など、学習者自身の自発的な発言を待つ返答をすること。\n" +
         "【厳守】必ず以下のJSON形式のみ出力してください（マークダウン記号は不要）:\n" +
         "{\"reply\":\"相手役の返答セリフ（ふりがな括弧は絶対に入れないこと）\",\"achieved\":[true,false],\"done\":false}\n" +
         "※achievedはミッション各項目の達成状況(true/falseの配列)、すべて達成したらdoneをtrueにして会話を自然に締めくくること。";
@@ -147,19 +150,33 @@ export default async function handler(req, res) {
     if (action === "rp_eval") {
       const evalPrompt =
         "あなたは日本語教師です。以下のロールプレイ会話を見て、学習者の日本語を採点・講評してください。\n" +
-        "【レベル】" + body.lv + "\n" +
         "【設定】" + body.persona + "\n" +
         "【ミッション】" + body.mission + "\n" +
         "【会話履歴】\n" + body.history + "\n" +
         "以下の項目でわかりやすく出力してください（300文字以内）：\n" +
         "・総合スコア：〇〇 / 100点\n" +
-        "・ミッション達成度：\n" +
-        "・良かった点：\n" +
+        "・ミッション達成度（自発的に伝えられたか）：\n" +
+        "・相手の年齢・立場に合った敬語・話し方ができたか：\n" +
         "・もっと自然になる表現アドバイス：";
 
       const feedback = await callGemini(evalPrompt);
       return res.status(200).json({ text: feedback });
     }
+
+    // 5. ロールプレイのシチュエーション・ペルソナ無限自動生成（毎回ランダム・レベル指定なし）
+    if (action === "rp_scenario") {
+      const genPrompt =
+        "日本語学習者向けに、日本の日常生活・アルバイト・会社・病院・役所・お店・交通機関などからランダムな1場面を選び、実践的な会話ロールプレイの設定を1つ新しく作成してください。\n" +
+        "※毎回違う年齢（20代〜70代）・性別・職業・リアルなシチュエーションを作ること。\n" +
+        "※ミッション②は、相手からは絶対に聞き出さず、学習者自身が「あ、それと…」「もう一つお願いがあるのですが…」と自分から切り出して伝える必要がある内容にすること。\n" +
+        "【厳守】必ず以下のJSON形式のみ出力してください（マークダウン記号は不要）：\n" +
+        "{\"role\":\"相手の職業・立場（例：内科の受付、コンビニの店長、70代の近所の人）\",\"ageLabel\":\"年齢と性別（例：40代・男性、70代・女性）\",\"ageGroup\":\"youngまたはmiddleまたはsenior\",\"gender\":\"maleまたはfemale\",\"outfit\":\"medicalまたはshopまたはsuitまたはcasual\",\"mood\":\"smileまたはnormalまたはpain\",\"trait\":\"性格と話し方の特徴（年齢に合った自然な口調を1文で）\",\"opener\":\"相手の最初のセリフ（ふりがな括弧なし）\",\"missions\":[\"①学習者が最初に伝えるメインの用件\",\"②相手から聞かれる前に、学習者自身が切り出して伝えるべき追加の用件・条件\"]}";
+
+      const raw = await callGemini(genPrompt);
+      const clean = raw.replace(/```json|```/g, "").trim();
+      return res.status(200).setHeader("Content-Type", "application/json").send(clean);
+    }
+
 
     let prompt = "";
     const rule = "【厳守ルール】4つの選択肢(o)は必ずすべて異なる文字列にすること（重複禁止）。表記問題では送り仮名違い・同音異義語・似た漢字の誤答を作ること。聴解のaudioには()ふりがなを絶対に入れないこと。";
