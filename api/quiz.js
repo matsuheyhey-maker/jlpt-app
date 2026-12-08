@@ -127,6 +127,12 @@ export default async function handler(req, res) {
       const reply = await callGemini(transPrompt);
       return res.status(200).json({ text: reply });
     }
+        if (action === "word_lookup") {
+      const wordPrompt = "日本語の単語「" + body.word + "」について、JLPT学習者向けに以下の形式で簡潔に意味を教えてください（4行以内）：\n・読み方（ひらがな）：\n・やさしい日本語の意味：\n・English / Tiếng Việt / नेपाली / မြန်မာ での短い訳：";
+      const reply = await callGemini(wordPrompt);
+      return res.status(200).json({ text: reply });
+    }
+
            // 3. ロールプレイ対話（相手役の返答 ＋ ミッション達成判定）
     if (action === "rp_chat") {
       const rpPrompt =
@@ -180,8 +186,8 @@ export default async function handler(req, res) {
     }
 
         let prompt = "";
-    const rule = "【厳守ルール】1. 4つの選択肢(o)は必ずすべて異なる文字列にすること（重複禁止）。2. 表記問題では送り仮名違い・同音異義語・似た漢字の誤答を作ること。3. 聴解のaudioには()ふりがなを絶対に入れないこと。4. 問題文・選択肢・解説で難しい漢字には必ず「漢字（ふりがな）」の形式でふりがなを付けること（絶対に「ふりがな（漢字）」の逆にしないこと）。";
-    if (action === "mock_block") {
+       const rule = "【厳守ルール】1. 4つの選択肢(o)は必ずすべて異なる文字列にすること（重複禁止）。2. 表記問題では送り仮名違い・同音異義語・似た漢字の誤答を作ること。3. 聴解のaudioには()ふりがなを絶対に入れないこと。4. 問題文・選択肢・解説で難しい漢字には必ず「漢字（ふりがな）」の形式でふりがなを付けること（絶対に「ふりがな（漢字）」の逆にしないこと）。";
+
       const lv = body.lv || "N3";
       const sec = body.sec || "文字・語彙";
       const count = Math.min(body.count || 10, 10);
