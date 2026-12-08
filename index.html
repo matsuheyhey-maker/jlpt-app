@@ -662,6 +662,10 @@
 
     document.getElementById("feedback-box").classList.add("hidden");
     document.getElementById("ai-reply-box").classList.add("hidden");
+    if (q.audio) prefetchAudio(q.audio);
+    if (questions[currentIndex + 1] && questions[currentIndex + 1].audio) {
+      prefetchAudio(questions[currentIndex + 1].audio);
+    }    
   }
 
      if ("speechSynthesis" in window) {
@@ -695,7 +699,21 @@
     for (let i = 0; i < pcmLen; i++) bytes[i] = binary.charCodeAt(i);
     return URL.createObjectURL(new Blob([buffer], { type: "audio/wav" }));
   }
+ let audioInFlight = {};
 
+  function prefetchAudio(audioText) {
+    if (!audioText || audioCache[audioText] || audioInFlight[audioText]) return;
+    audioInFlight[audioText] = callQuizAPI({ action: "tts", text: audioText })
+      .then(data => {
+        const rateMatch = (data.mimeType || "").match(/rate=(\d+)/);
+        const rate = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
+        audioCache[audioText] = pcmBase64ToWavUrl(data.audioBase64, rate);
+      })
+      .catch(() => {})
+      .finally(() => {
+        delete audioInFlight[audioText];
+      });
+  }
   async function speakAudio() {
     const q = questions[currentIndex];
     if (!q.audio) return;
@@ -708,11 +726,15 @@
 
     const btn = document.querySelector(".audio-btn");
     const origText = "🔊 音声を聞く（日本語読み上げ）";
+ 
 
     try {
       if (btn) { btn.disabled = true; btn.textContent = "⏳ AI音声を生成中..."; }
 
       let wavUrl = audioCache[q.audio];
+        if (!wavUrl) {
+      if (audioInFlight[q.audio]) await audioInFlight[q.audio];
+      wavUrl = audioCache[q.audio];
       if (!wavUrl) {
         const data = await callQuizAPI({ action: "tts", text: q.audio });
         const rateMatch = (data.mimeType || "").match(/rate=(\d+)/);
@@ -720,6 +742,8 @@
         wavUrl = pcmBase64ToWavUrl(data.audioBase64, rate);
         audioCache[q.audio] = wavUrl;
       }
+    }
+
 
       if (btn) { btn.disabled = false; btn.textContent = "🔊 再生中...（もう一度聞く）"; }
       currentAudioPlayer = new Audio(wavUrl);
