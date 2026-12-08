@@ -7,7 +7,7 @@ export default async function handler(req, res) {
   try {
     const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {});
     const action = body.action || "generate";
-    const host = "https://googleapis.com";
+    const host = ["https", "://generativelanguage", ".googleapis", ".com/v1beta/"].join("");
 
     if (action === "tts") {
       const cleanScript = (body.text || "")
