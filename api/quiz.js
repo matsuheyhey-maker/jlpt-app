@@ -175,15 +175,14 @@ export default async function handler(req, res) {
       const clean = raw.replace(/```json|```/g, "").trim();
       return res.status(200).setHeader("Content-Type", "application/json").send(clean);
     }
-
-       let prompt = "";
+    let prompt = "";
     const baseRule =
       "【厳守ルール】" +
-      "1. 選択肢4つは全て異なる文字列にすること(重複禁止)。" +
-      "2. 表記問題は送り仮名違いや似た漢字の誤答を作ること。" +
-      "3. 聴解のaudioには()ふりがなを絶対に入れないこと。" +
-      "4. 漢字読み・表記問題では、問題の対象語句にふりがなを絶対に付けないこと。" +
-      "5. ふりがなを付ける場合は必ず「漢字（ふりがな）」の形式にすること。";
+      "1. 選択肢4つ(o)は必ずすべて異なる文字列にすること（同じ文字の重複は絶対禁止）。" +
+      "2. 表記問題（ひらがな→漢字）では、実在する同音異義語・似た漢字・送り仮名違いで誤答を3つ作ること（例：「てんき」なら [\"天気\",\"電気\",\"転機\",\"天木\"]）。" +
+      "3. 漢字読み・表記問題の問題文では、空欄（）を使わず、対象語句だけを【】で囲むこと（例：「あしたは【てんき】がいいです。」）。対象語句にふりがなは絶対に付けないこと。" +
+      "4. 聴解のaudioには()ふりがなを絶対に入れないこと。" +
+      "5. 誤字脱字のない自然な日本語にすること。";
 
     function getRubyRule(lv) {
       if (lv === "N4") {
@@ -206,17 +205,29 @@ export default async function handler(req, res) {
       prompt = "JLPT「" + lv + "」【" + sec + "】の4択問題を" + count + "問作成。内訳:" + subGuide + "。" + baseRule + getRubyRule(lv) + "聴解は「男：〜 女：〜」をaudioに記入。JSON配列のみ出力:[{\"lv\":\"" + lv + "\",\"g\":\"" + sec + "\",\"item\":\"出題項目名\",\"q\":\"問題文\",\"audio\":\"\",\"dict\":[],\"o\":[\"選択肢1\",\"選択肢2\",\"選択肢3\",\"選択肢4\"],\"a\":0,\"e\":\"簡潔な解説\"}]";
     } else if (action === "diag_block") {
       const sec = body.sec || "文字・語彙";
-      prompt = "JLPT実力診断【" + sec + "】の4択問題をN4を2問、N3を2問、N2を2問（計6問）作成。" + baseRule + "【ふりがな基準】N4問題はそのレベルに合った難読語のみ、N3問題はN4漢字にふりがな不要、N2問題はN3までの日常漢字にふりがな不要。" + "聴解は「男：〜 女：〜」をaudioに記入。JSON配列のみ出力:[{\"lv\":\"N4/N3/N2\",\"g\":\"" + sec + "\",\"item\":\"出題項目名\",\"q\":\"問題文\",\"audio\":\"\",\"dict\":[],\"o\":[\"選択肢1\",\"選択肢2\",\"選択肢3\",\"選択肢4\"],\"a\":0,\"e\":\"簡潔な解説\"}]";
+      prompt = "JLPT実力診断【" + sec + "】の4択問題をN4を2問、N3を2問、N2を2問（計6問）作成。" + baseRule + "【ふりがな基準】N4問題はそのレベルに合った難読語のみ、N3問題はN4漢字にふりがな不要、N2問題はN3までの日常漢字にふりがな不要。聴解は「男：〜 女：〜」をaudioに記入。JSON配列のみ出力:[{\"lv\":\"N4/N3/N2\",\"g\":\"" + sec + "\",\"item\":\"出題項目名\",\"q\":\"問題文\",\"audio\":\"\",\"dict\":[],\"o\":[\"選択肢1\",\"選択肢2\",\"選択肢3\",\"選択肢4\"],\"a\":0,\"e\":\"簡潔な解説\"}]";
     } else {
       const lv = body.lv || "N4〜N2ミックス";
       const gn = body.gn || "全ジャンル";
-      prompt = "JLPT対策4択問題を3問作成。レベル「" + lv + "」、出題項目「" + gn + "」。" + baseRule + getRubyRule(lv) + "★並べ替えや情報検索ポスター、聴解(男：〜 女：〜)も対象なら再現。JSON配列のみ出力:[{\"lv\":\"N4/N3/N2\",\"g\":\"文字・語彙/文法/読解/聴解\",\"item\":\"出題項目名\",\"q\":\"問題文\",\"audio\":\"\",\"dict\":[{\"w\":\"漢字語\",\"r\":\"よみ\",\"m\":\"意味\"}],\"o\":[\"選択肢1\",\"選択肢2\",\"選択肢3\",\"選択肢4\"],\"a\":0,\"e\":\"簡潔な解説\"}]";
+      prompt = "JLPT対策4択問題を4問作成。レベル「" + lv + "」、出題項目「" + gn + "」。" + baseRule + getRubyRule(lv) + "★並べ替えや情報検索ポスター、聴解(男：〜 女：〜)も対象なら再現。JSON配列のみ出力:[{\"lv\":\"N4/N3/N2\",\"g\":\"文字・語彙/文法/読解/聴解\",\"item\":\"出題項目名\",\"q\":\"問題文\",\"audio\":\"\",\"dict\":[{\"w\":\"漢字語\",\"r\":\"よみ\",\"m\":\"意味\"}],\"o\":[\"選択肢1\",\"選択肢2\",\"選択肢3\",\"選択肢4\"],\"a\":0,\"e\":\"簡潔な解説\"}]";
     }
 
-
     const rawOutput = await callGemini(prompt);
-    const cleanJson = rawOutput.replace(/```json|```/g, "").trim();
-    return res.status(200).setHeader("Content-Type", "application/json").send(cleanJson);
+    const jsonMatch = rawOutput.match(/\[[\s\S]*\]/);
+    const cleanJson = jsonMatch ? jsonMatch[0] : rawOutput.replace(/```json|```/g, "").trim();
+
+    // 4つの選択肢がすべて異なる問題だけを通す安全フィルター
+    let parsed = JSON.parse(cleanJson);
+    if (Array.isArray(parsed)) {
+      const validList = parsed.filter(item =>
+        item && Array.isArray(item.o) && new Set(item.o.map(s => String(s).trim())).size === 4
+      );
+      if (validList.length > 0) {
+        parsed = validList;
+      }
+    }
+
+    return res.status(200).json(parsed);
   } catch (err) {
     return res.status(500).json({ error: err.message });
   }
