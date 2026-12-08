@@ -212,10 +212,27 @@ export default async function handler(req, res) {
     } else if (action === "diag_block") {
       const sec = body.sec || "文字・語彙";
       prompt = "JLPT実力診断【" + sec + "】の4択問題をN4を2問、N3を2問、N2を2問（計6問）作成。" + baseRule + "【ふりがな基準】N4問題はそのレベルに合った難読語のみ、N3問題はN4漢字にふりがな不要、N2問題はN3までの日常漢字にふりがな不要。聴解は「男：〜 女：〜」をaudioに記入。JSON配列のみ出力:" + jsonSchema;
-    } else {
+        } else {
       const lv = body.lv || "N4〜N2ミックス";
       const gn = body.gn || "全ジャンル";
-      prompt = "JLPT対策4択問題を4問作成。レベル「" + lv + "」、出題項目「" + gn + "」。" + baseRule + getRubyRule(lv) + "★並べ替えや情報検索ポスター、聴解(男：〜 女：〜)も対象なら再現。JSON配列のみ出力:" + jsonSchema;
+      const isListening = /聴解|課題理解|ポイント理解|概要理解|発話表現|即時応答/.test(gn);
+
+      if (isListening) {
+        prompt =
+          "あなたはJLPT（日本語能力試験）の聴解問題作成者です。レベル「" + lv + "」、出題形式「" + gn + "」の聴解4択問題を4問作成してください。\n" +
+          "【厳守事項】\n" +
+          "1. 文字・語彙・漢字読み・文法問題は絶対に作らないこと。必ずすべての問題の g を「聴解」、item を「" + gn + "」にすること。\n" +
+          "2. すべての問題の audio に、自然な日本語の会話スクリプト（例：「男：すみません、資料のコピーは終わりましたか。\\n女：あ、すみません。今コピー機が混んでいて、あと5分ほどかかります。\\n男：わかりました。じゃあ先に会議室に行っていますね。」）を必ず入れること（audioにはふりがな括弧を絶対に入れないこと）。\n" +
+          "3. q には音声を聞いたあとの質問文（例：「男の人はこのあとまず何をしますか。」）を入れること。\n" +
+          "4. 選択肢4つ(o)はすべて異なる内容にすること。\n" +
+          "JSON配列のみ出力:" + jsonSchema;
+      } else {
+        prompt =
+          "JLPT対策4択問題を4問作成。レベル「" + lv + "」、出題項目「" + gn + "」。\n" +
+          "【重要】指定された出題項目「" + gn + "」以外のジャンル（勝手に漢字読みに変える等）は絶対に出題しないこと。\n" +
+          baseRule + getRubyRule(lv) +
+          "★並べ替えや情報検索ポスターも対象なら再現。JSON配列のみ出力:" + jsonSchema;
+      }
     }
 
     const rawOutput = await callGemini(prompt);
