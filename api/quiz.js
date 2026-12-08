@@ -179,8 +179,8 @@ export default async function handler(req, res) {
       return res.status(200).setHeader("Content-Type", "application/json").send(clean);
     }
 
-    let prompt = "";
-    const rule = "【厳守ルール】4つの選択肢(o)は必ずすべて異なる文字列にすること（重複禁止）。表記問題では送り仮名違い・同音異義語・似た漢字の誤答を作ること。聴解のaudioには()ふりがなを絶対に入れないこと。";
+        let prompt = "";
+    const rule = "【厳守ルール】1. 4つの選択肢(o)は必ずすべて異なる文字列にすること（重複禁止）。2. 表記問題では送り仮名違い・同音異義語・似た漢字の誤答を作ること。3. 聴解のaudioには()ふりがなを絶対に入れないこと。4. 問題文・選択肢・解説で難しい漢字には必ず「漢字（ふりがな）」の形式でふりがなを付けること（絶対に「ふりがな（漢字）」の逆にしないこと）。";
     if (action === "mock_block") {
       const lv = body.lv || "N3";
       const sec = body.sec || "文字・語彙";
@@ -193,8 +193,14 @@ export default async function handler(req, res) {
     } else {
       const lv = body.lv || "N4〜N2ミックス";
       const gn = body.gn || "全ジャンル";
-      prompt = "JLPT対策4択問題を3問作成。レベル「" + lv + "」、出題項目「" + gn + "」。" + rule + "★並べ替えや情報検索ポスター、聴解(男：〜 女：〜)も対象なら再現。難しい漢字に(ふりがな)付与。JSON配列のみ出力:[{\"lv\":\"N4/N3/N2\",\"g\":\"文字・語彙/文法/読解/聴解\",\"item\":\"出題項目名\",\"q\":\"問題文\",\"audio\":\"\",\"dict\":[{\"w\":\"漢字語\",\"r\":\"よみ\",\"m\":\"意味\"}],\"o\":[\"選択肢1\",\"選択肢2\",\"選択肢3\",\"選択肢4\"],\"a\":0,\"e\":\"簡潔な解説\"}]";
+      prompt = "JLPT対策4択問題を3問作成。レベル「" + lv + "」、出題項目「" + gn + "」。" + rule + "★並べ替えや情報検索ポスター、聴解(男：〜 女：〜)も対象なら再現。JSON配列のみ出力:[{\"lv\":\"N4/N3/N2\",\"g\":\"文字・語彙/文法/読解/聴解\",\"item\":\"出題項目名\",\"q\":\"問題文\",\"audio\":\"\",\"dict\":[{\"w\":\"漢字語\",\"r\":\"よみ\",\"m\":\"意味\"}],\"o\":[\"選択肢1\",\"選択肢2\",\"選択肢3\",\"選択肢4\"],\"a\":0,\"e\":\"簡潔な解説\"}]";
     }
+    if (action === "word_lookup") {
+      const wordPrompt = "日本語の単語「" + body.word + "」について、JLPT学習者向けに以下の形式で簡潔に意味を教えてください（4行以内）：\n・読み方（ひらがな）：\n・やさしい日本語の意味：\n・English / Tiếng Việt / नेपाली / မြန်မာ での短い訳：";
+      const reply = await callGemini(wordPrompt);
+      return res.status(200).json({ text: reply });
+    }
+
 
     const rawOutput = await callGemini(prompt);
     const cleanJson = rawOutput.replace(/```json|```/g, "").trim();
