@@ -127,6 +127,39 @@ export default async function handler(req, res) {
       const reply = await callGemini(transPrompt);
       return res.status(200).json({ text: reply });
     }
+    // 3. ロールプレイ対話（相手役の返答 ＋ ミッション達成判定）
+    if (action === "rp_chat") {
+      const rpPrompt =
+        "あなたは日本語会話ロールプレイの相手役です。以下の設定になりきって自然な日本語で1〜3文で返答してください。\n" +
+        "【設定】" + body.persona + "\n" +
+        "【学習者の達成ミッション】" + body.mission + "\n" +
+        "【これまでの会話】\n" + body.history + "\n" +
+        "【厳守】必ず以下のJSON形式のみ出力してください（マークダウン記号は不要）:\n" +
+        "{\"reply\":\"相手役の返答セリフ（ふりがな括弧は絶対に入れないこと）\",\"achieved\":[true,false],\"done\":false}\n" +
+        "※achievedはミッション各項目の達成状況(true/falseの配列)、すべて達成したらdoneをtrueにして会話を自然に締めくくること。";
+
+      const raw = await callGemini(rpPrompt);
+      const clean = raw.replace(/```json|```/g, "").trim();
+      return res.status(200).setHeader("Content-Type", "application/json").send(clean);
+    }
+
+    // 4. ロールプレイ終了後の採点・フィードバック
+    if (action === "rp_eval") {
+      const evalPrompt =
+        "あなたは日本語教師です。以下のロールプレイ会話を見て、学習者の日本語を採点・講評してください。\n" +
+        "【レベル】" + body.lv + "\n" +
+        "【設定】" + body.persona + "\n" +
+        "【ミッション】" + body.mission + "\n" +
+        "【会話履歴】\n" + body.history + "\n" +
+        "以下の項目でわかりやすく出力してください（300文字以内）：\n" +
+        "・総合スコア：〇〇 / 100点\n" +
+        "・ミッション達成度：\n" +
+        "・良かった点：\n" +
+        "・もっと自然になる表現アドバイス：";
+
+      const feedback = await callGemini(evalPrompt);
+      return res.status(200).json({ text: feedback });
+    }
 
     let prompt = "";
     const rule = "【厳守ルール】4つの選択肢(o)は必ずすべて異なる文字列にすること（重複禁止）。表記問題では送り仮名違い・同音異義語・似た漢字の誤答を作ること。聴解のaudioには()ふりがなを絶対に入れないこと。";
