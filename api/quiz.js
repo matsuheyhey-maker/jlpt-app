@@ -175,7 +175,7 @@ export default async function handler(req, res) {
       const clean = raw.replace(/```json|```/g, "").trim();
       return res.status(200).setHeader("Content-Type", "application/json").send(clean);
     }
-    let prompt = "";
+        let prompt = "";
     const baseRule =
       "【厳守ルール】" +
       "1. 選択肢4つ(o)は必ずすべて異なる文字列にすること（重複禁止）。" +
@@ -183,8 +183,8 @@ export default async function handler(req, res) {
       "・『漢字読み』は問題文の対象の漢字だけを【】で囲み（例：胃の【痛み】）、選択肢はひらがな4つ。" +
       "・『表記』は問題文の対象のひらがなだけを【】で囲み（例：あしたは【てんき】だ）、選択肢は漢字4つ（正解の読みは【】内のひらがなと100%一致させること）。" +
       "・『文脈規定』『言い換え』『用法』『文法』は必ず空欄（　　　）を使い、問題文に【ひらがな】は絶対に入れないこと。" +
-      "・『文の組み立て★』は括弧を使わず下線＿＿＿を4つ並べ、そのうち1つを★にすること（★の位置は2番目・3番目など毎回ランダムに変えること。例：＿＿＿ ★ ＿＿＿ ＿＿＿ や ＿＿＿ ＿＿＿ ★ ＿＿＿）。★の位置に入る選択肢の番号(0〜3)をaにすること。" +
-      "3. 辞書的な正確性の厳守：出力前に、すべての漢字の読み（例：放棄＝ほうき、崩壊＝ほうかい）と意味が日本語辞書通り100%正しいか自己点検し、誤読や解説との矛盾を絶対に出さないこと。" +
+      "・『文の組み立て★』の場合は、qは空欄にせず完成文を書き、必ず order_parts に【正しい語順でつながる4つの文節配列】を入れること（前後と重複する語は入れないこと）。" +
+      "3. 辞書的な正確性の厳守：すべての漢字の読みと意味が日本語辞書通り100%正しいか自己点検すること。" +
       "4. 聴解のaudioには()ふりがなを絶対に入れないこと。";
 
     function getRubyRule(lv) {
@@ -200,34 +200,57 @@ export default async function handler(req, res) {
       return "【ふりがな基準：ミックス】N4基礎漢字にはふりがなを付けず、各問題のレベル(N4/N3/N2)に応じた難読漢字にのみ「漢字（ふりがな）」を付けること。";
     }
 
+    const jsonSchema = "[{\"lv\":\"N4/N3/N2\",\"g\":\"文字・語彙/文法/読解/聴解\",\"item\":\"出題項目名\",\"q\":\"問題文\",\"prefix\":\"★問題のみ：空欄の前の文\",\"order_parts\":[\"★問題のみ：1番目の語\",\"2番目の語\",\"3番目の語\",\"4番目の語\"],\"suffix\":\"★問題のみ：空欄の後ろの文\",\"audio\":\"\",\"dict\":[],\"o\":[\"選択肢1\",\"選択肢2\",\"選択肢3\",\"選択肢4\"],\"a\":0,\"e\":\"簡潔な解説\"}]";
+
     if (action === "mock_block") {
       const lv = body.lv || "N3";
       const sec = body.sec || "文字・語彙";
       const count = Math.min(body.count || 10, 10);
       const subGuide = body.guide || "";
-      prompt = "JLPT「" + lv + "」【" + sec + "】の4択問題を" + count + "問作成。内訳:" + subGuide + "。" + baseRule + getRubyRule(lv) + "聴解は「男：〜 女：〜」をaudioに記入。JSON配列のみ出力:[{\"lv\":\"" + lv + "\",\"g\":\"" + sec + "\",\"item\":\"出題項目名\",\"q\":\"問題文\",\"audio\":\"\",\"dict\":[],\"o\":[\"選択肢1\",\"選択肢2\",\"選択肢3\",\"選択肢4\"],\"a\":0,\"e\":\"簡潔な解説\"}]";
+      prompt = "JLPT「" + lv + "」【" + sec + "】の4択問題を" + count + "問作成。内訳:" + subGuide + "。" + baseRule + getRubyRule(lv) + "聴解は「男：〜 女：〜」をaudioに記入。JSON配列のみ出力:" + jsonSchema;
     } else if (action === "diag_block") {
       const sec = body.sec || "文字・語彙";
-      prompt = "JLPT実力診断【" + sec + "】の4択問題をN4を2問、N3を2問、N2を2問（計6問）作成。" + baseRule + "【ふりがな基準】N4問題はそのレベルに合った難読語のみ、N3問題はN4漢字にふりがな不要、N2問題はN3までの日常漢字にふりがな不要。聴解は「男：〜 女：〜」をaudioに記入。JSON配列のみ出力:[{\"lv\":\"N4/N3/N2\",\"g\":\"" + sec + "\",\"item\":\"出題項目名\",\"q\":\"問題文\",\"audio\":\"\",\"dict\":[],\"o\":[\"選択肢1\",\"選択肢2\",\"選択肢3\",\"選択肢4\"],\"a\":0,\"e\":\"簡潔な解説\"}]";
+      prompt = "JLPT実力診断【" + sec + "】の4択問題をN4を2問、N3を2問、N2を2問（計6問）作成。" + baseRule + "【ふりがな基準】N4問題はそのレベルに合った難読語のみ、N3問題はN4漢字にふりがな不要、N2問題はN3までの日常漢字にふりがな不要。聴解は「男：〜 女：〜」をaudioに記入。JSON配列のみ出力:" + jsonSchema;
     } else {
       const lv = body.lv || "N4〜N2ミックス";
       const gn = body.gn || "全ジャンル";
-      prompt = "JLPT対策4択問題を4問作成。レベル「" + lv + "」、出題項目「" + gn + "」。" + baseRule + getRubyRule(lv) + "★並べ替えや情報検索ポスター、聴解(男：〜 女：〜)も対象なら再現。JSON配列のみ出力:[{\"lv\":\"N4/N3/N2\",\"g\":\"文字・語彙/文法/読解/聴解\",\"item\":\"出題項目名\",\"q\":\"問題文\",\"audio\":\"\",\"dict\":[{\"w\":\"漢字語\",\"r\":\"よみ\",\"m\":\"意味\"}],\"o\":[\"選択肢1\",\"選択肢2\",\"選択肢3\",\"選択肢4\"],\"a\":0,\"e\":\"簡潔な解説\"}]";
+      prompt = "JLPT対策4択問題を4問作成。レベル「" + lv + "」、出題項目「" + gn + "」。" + baseRule + getRubyRule(lv) + "★並べ替えや情報検索ポスター、聴解(男：〜 女：〜)も対象なら再現。JSON配列のみ出力:" + jsonSchema;
     }
 
     const rawOutput = await callGemini(prompt);
     const jsonMatch = rawOutput.match(/\[[\s\S]*\]/);
     const cleanJson = jsonMatch ? jsonMatch[0] : rawOutput.replace(/```json|```/g, "").trim();
 
-    // 4つの選択肢がすべて異なる問題だけを通す安全フィルター
     let parsed = JSON.parse(cleanJson);
     if (Array.isArray(parsed)) {
-      const validList = parsed.filter(item =>
+      parsed = parsed.map(item => {
+        if (Array.isArray(item.order_parts) && item.order_parts.length === 4) {
+          const parts = item.order_parts.map(s => String(s).trim());
+          if (new Set(parts).size === 4) {
+            const starPos = Math.floor(Math.random() * 4);
+            const targetWord = parts[starPos];
+            const slots = [0, 1, 2, 3].map(i => (i === starPos ? "★" : "＿＿＿"));
+            const pre = (item.prefix || "").trim();
+            const suf = (item.suffix || "").trim();
+            item.q = `${pre} ${slots.join(" ")} ${suf}`.trim();
+
+            const shuffled = [...parts].sort(() => Math.random() - 0.5);
+            item.o = shuffled;
+            item.a = shuffled.indexOf(targetWord);
+
+            const orderFlow = parts.map((w, idx) => {
+              const num = shuffled.indexOf(w) + 1;
+              return idx === starPos ? `★${num}.${w}` : `${num}.${w}`;
+            }).join(" → ");
+            const fullSentence = `${pre}${parts.join(" ")}${suf}`;
+            const origExp = item.e ? `\n${item.e}` : "";
+            item.e = `【正しい順番】${orderFlow}\n【完成する文】${fullSentence}${origExp}`;
+          }
+        }
+        return item;
+      }).filter(item =>
         item && Array.isArray(item.o) && new Set(item.o.map(s => String(s).trim())).size === 4
       );
-      if (validList.length > 0) {
-        parsed = validList;
-      }
     }
 
     return res.status(200).json(parsed);
