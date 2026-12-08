@@ -480,6 +480,9 @@
     escaped = escaped.replace(/([ぁ-んァ-ヶー]+)[\(（]([一-龠々]+)[\)）]/g, "$2（$1）");
     // 半角括弧のふりがなも全角「漢字（ふりがな）」に統一
     escaped = escaped.replace(/([一-龠々]+)\(([ぁ-んァ-ヶー]+)\)/g, "$1（$2）");
+    // 崩れた括弧「(  ) )」だけを綺麗な下線枠に自動補正（★の位置はそのまま維持）
+    escaped = escaped.replace(/[\(（]\s*[\)）]+/g, " ＿＿＿ ");
+    escaped = escaped.replace(/\s*★\s*/g, " ★ ");
 
     // すべての漢字熟語・漢字をクリック可能なリンク風スパンに変換
     return escaped.replace(/([一-龠々]+)/g, '<span class="dict-word" onclick="lookupWord(event, \'$1\')" style="border-bottom:1px dotted #3b82f6; cursor:pointer; color:inherit;" title="クリックして意味を検索">$1</span>');
