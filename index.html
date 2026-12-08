@@ -1040,57 +1040,131 @@
 
   renderRadarChart();
       // 年齢・性別・服装・表情から0.01秒で人物アバター(SVG)を生成するエンジン
+    // 日本人の顔立ち・肌色・髪型・服装・表情・ポーズを描画するSVGアバター生成エンジン
   function createPersonaAvatarSVG(ageGroup, gender, outfit, mood) {
-    const hairColor = ageGroup === "senior" ? "#cbd5e1" : (ageGroup === "middle" ? "#334155" : "#1e293b");
-    const skinColor = "#fde6d8";
-    const clothColor =
-      outfit === "medical" ? "#ffffff" :
-      outfit === "shop" ? "#16a34a" :
-      outfit === "suit" ? "#1e3a8a" : "#ea580c";
+    // 日本人らしい自然な髪色（黒髪〜ダークブラウン、高齢者は白髪混じりグレー）
+    const hairColor = ageGroup === "senior" ? "#cbd5e1" : (ageGroup === "middle" ? "#27272a" : "#18181b");
+    const hairAccent = ageGroup === "senior" ? "#64748b" : "#3f3f46";
+    // 日本人らしい自然な肌色トーン
+    const skinColor = "#fbdac8";
+    const skinShadow = "#eab99f";
 
+    // 背景シーン（病院・店舗・役所・一般）
+    const bgScene =
+      outfit === "medical" ? `<rect width="120" height="120" fill="#e0f2fe"/><rect x="86" y="12" width="22" height="22" rx="4" fill="#ffffff" opacity="0.85"/><path d="M97,16 V30 M90,23 H104" stroke="#ef4444" stroke-width="3.5" stroke-linecap="round"/>` :
+      outfit === "shop" ? `<rect width="120" height="120" fill="#dcfce7"/><rect x="8" y="14" width="28" height="45" rx="3" fill="#bbf7d0"/><line x1="8" y1="28" x2="36" y2="28" stroke="#86efac" stroke-width="2"/><line x1="8" y1="42" x2="36" y2="42" stroke="#86efac" stroke-width="2"/>` :
+      outfit === "suit" ? `<rect width="120" height="120" fill="#e2e8f0"/><rect x="10" y="14" width="100" height="32" rx="4" fill="#cbd5e1" opacity="0.6"/>` :
+      `<rect width="120" height="120" fill="#fef3c7"/><rect x="84" y="12" width="26" height="44" rx="3" fill="#fde68a"/><line x1="97" y1="12" x2="97" y2="56" stroke="#f59e0b" stroke-width="1.5"/>`;
+
+    // 痛みのときは少し前かがみ（傾き）にする
+    const tilt = mood === "pain" ? `transform="rotate(-5 60 75)"` : "";
+
+    // 日本人らしい後ろ髪（女性はボブ〜セミロング、男性はすっきりした襟足）
     const hairBack = gender === "female"
-      ? `<path d="M22,42 Q20,72 30,78 L70,78 Q80,72 78,42 Z" fill="${hairColor}"/>`
-      : "";
-    const hairFront = gender === "female"
-      ? `<path d="M24,42 Q26,18 50,18 Q74,18 76,42 Q64,30 50,32 Q36,30 24,42 Z" fill="${hairColor}"/>`
-      : `<path d="M25,40 Q27,16 50,16 Q73,16 75,40 Q65,26 50,27 Q35,26 25,40 Z" fill="${hairColor}"/>`;
+      ? `<path d="M31,46 Q28,80 39,88 L81,88 Q92,80 89,46 Z" fill="${hairColor}"/>`
+      : `<path d="M34,46 Q33,66 38,70 L82,70 Q87,66 86,46 Z" fill="${hairColor}"/>`;
 
+    // 服装レイヤー
+    let clothes = "";
+    if (outfit === "medical") {
+      clothes = `
+        <path d="M22,120 Q24,84 60,84 Q96,84 98,120 Z" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+        <path d="M46,84 L60,108 L74,84" fill="#bae6fd"/>
+        <path d="M45,84 L55,112 L60,104 L65,112 L75,84" fill="none" stroke="#94a3b8" stroke-width="1.5"/>
+        <path d="M48,86 Q46,102 54,106 M72,86 Q74,102 66,106" stroke="#475569" stroke-width="2" fill="none"/>
+        <circle cx="66" cy="107" r="3.5" fill="#64748b"/>`;
+    } else if (outfit === "shop") {
+      clothes = `
+        <path d="M22,120 Q24,84 60,84 Q96,84 98,120 Z" fill="#ffffff"/>
+        <path d="M34,88 L86,88 L90,120 L30,120 Z" fill="#16a34a"/>
+        <path d="M42,84 L42,92 M78,84 L78,92" stroke="#15803d" stroke-width="4"/>`;
+    } else if (outfit === "suit") {
+      clothes = `
+        <path d="M22,120 Q24,84 60,84 Q96,84 98,120 Z" fill="#1e3a8a"/>
+        <polygon points="50,84 70,84 60,108" fill="#ffffff"/>
+        <polygon points="58,86 62,86 63,112 60,116 57,112" fill="#dc2626"/>`;
+    } else {
+      clothes = `
+        <path d="M20,120 Q22,84 60,84 Q98,84 100,120 Z" fill="#475569"/>
+        <polygon points="48,84 72,84 60,114" fill="#f8fafc"/>
+        <path d="M52,92 H68 M55,100 H65 M60,84 V114" stroke="#94a3b8" stroke-width="1.2"/>
+        <circle cx="60" cy="116" r="2" fill="#1e293b"/>`;
+    }
+
+    // 痛みの仕草
+    const painGesture = mood === "pain"
+      ? `<path d="M24,104 Q16,112 32,118 L44,114" fill="none" stroke="${skinColor}" stroke-width="8" stroke-linecap="round"/>
+         <path d="M20,98 L13,93 M18,105 L10,104" stroke="#ef4444" stroke-width="2" stroke-linecap="round"/>`
+      : "";
+
+    // 年齢によるしわ・ほうれい線
     const wrinkles = ageGroup === "senior"
-      ? `<path d="M34,54 Q36,58 34,62 M66,54 Q64,58 66,62 M42,27 Q50,29 58,27" stroke="#d4a387" stroke-width="1.3" fill="none"/>`
-      : (ageGroup === "middle" ? `<path d="M35,56 Q36,60 35,63 M65,56 Q64,60 65,63" stroke="#e2b49a" stroke-width="1.2" fill="none"/>` : "");
+      ? `<path d="M47,33 Q60,35 73,33 M49,37 Q60,38 71,37" stroke="#d69e82" stroke-width="1.2" fill="none"/>
+         <path d="M41,62 Q44,68 41,73 M79,62 Q76,68 79,73" stroke="#d69e82" stroke-width="1.4" fill="none"/>
+         <path d="M36,53 L32,55 M84,53 L88,55" stroke="#d69e82" stroke-width="1.1"/>`
+      : (ageGroup === "middle"
+        ? `<path d="M42,64 Q44,69 42,73 M78,64 Q76,69 78,73" stroke="#dfb096" stroke-width="1.2" fill="none"/>`
+        : "");
 
-    const glasses = (ageGroup !== "young" && outfit === "suit")
-      ? `<rect x="33" y="42" width="13" height="9" rx="2" stroke="#334155" stroke-width="1.5" fill="none"/><rect x="54" y="42" width="13" height="9" rx="2" stroke="#334155" stroke-width="1.5" fill="none"/><line x1="46" y1="46" x2="54" y2="46" stroke="#334155" stroke-width="1.5"/>`
+    // 日本人らしい前髪（斜め分け・自然な前髪）
+    const hairFront = gender === "female"
+      ? `<path d="M33,50 Q34,21 60,21 Q86,21 87,50 Q78,34 65,35 Q54,36 47,42 Q40,35 33,50 Z" fill="${hairColor}"/>
+         <path d="M52,23 Q58,30 64,34" stroke="${hairAccent}" stroke-width="1.4" fill="none"/>`
+      : `<path d="M34,48 Q35,19 60,19 Q85,19 86,48 Q77,31 64,32 Q50,33 43,39 Q38,33 34,48 Z" fill="${hairColor}"/>
+         <path d="M44,23 Q54,28 62,31" stroke="${hairAccent}" stroke-width="1.5" fill="none"/>`;
+
+    // 眼鏡
+    const glasses = (ageGroup !== "young" && (outfit === "suit" || ageGroup === "senior"))
+      ? `<rect x="40" y="48" width="16" height="10" rx="2.5" stroke="#334155" stroke-width="1.5" fill="rgba(255,255,255,0.18)"/>
+         <rect x="64" y="48" width="16" height="10" rx="2.5" stroke="#334155" stroke-width="1.5" fill="rgba(255,255,255,0.18)"/>
+         <line x1="56" y1="53" x2="64" y2="53" stroke="#334155" stroke-width="1.5"/>`
       : "";
 
+    // 日本人らしい穏やかな眉と目
     const brows = mood === "pain"
-      ? `<path d="M34,40 L44,37 M66,40 L56,37" stroke="#334155" stroke-width="2" stroke-linecap="round"/>`
-      : `<path d="M35,38 Q40,36 44,38 M56,38 Q60,36 65,38" stroke="#334155" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+      ? `<path d="M41,46 L53,43 M79,46 L67,43" stroke="#27272a" stroke-width="2.2" stroke-linecap="round"/>`
+      : `<path d="M42,44 Q48,42 53,44 M67,44 Q72,42 78,44" stroke="#27272a" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+
+    const eyes = mood === "pain"
+      ? `<path d="M43,53 Q48,50 53,53" stroke="#18181b" stroke-width="2.1" fill="none" stroke-linecap="round"/>
+         <path d="M67,53 Q72,50 77,53" stroke="#18181b" stroke-width="2.1" fill="none" stroke-linecap="round"/>`
+      : `<path d="M43,52 Q48,49 53,52" stroke="#18181b" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+         <circle cx="48" cy="53" r="2.7" fill="#18181b"/>
+         <circle cx="48.8" cy="52.2" r="0.7" fill="#ffffff"/>
+         <path d="M67,52 Q72,49 77,52" stroke="#18181b" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+         <circle cx="72" cy="53" r="2.7" fill="#18181b"/>
+         <circle cx="72.8" cy="52.2" r="0.7" fill="#ffffff"/>`;
+
+    // 控えめで自然な鼻と口
+    const nose = `<path d="M60,55 L59,61 L61,61.5" stroke="#d69e82" stroke-width="1.4" fill="none" stroke-linecap="round"/>`;
 
     const mouth =
-      mood === "smile" ? `<path d="M42,60 Q50,67 58,60" stroke="#b91c1c" stroke-width="2.2" fill="none" stroke-linecap="round"/>` :
-      mood === "pain" ? `<path d="M43,63 Q50,58 57,63" stroke="#991b1b" stroke-width="2.2" fill="none" stroke-linecap="round"/>` :
-      `<line x1="44" y1="61" x2="56" y2="61" stroke="#991b1b" stroke-width="2" stroke-linecap="round"/>`;
+      mood === "smile" ? `<path d="M52,68 Q60,74 68,68" stroke="#c2410c" stroke-width="2.1" fill="none" stroke-linecap="round"/>` :
+      mood === "pain" ? `<path d="M52,72 Q60,66 68,72 Q60,74 52,72 Z" fill="#9a3412"/>` :
+      `<path d="M53,69 Q60,70 67,69" stroke="#9a3412" stroke-width="2" fill="none" stroke-linecap="round"/>`;
 
-    const badge = outfit === "medical"
-      ? `<path d="M42,76 L50,88 L58,76" stroke="#94a3b8" stroke-width="1.5" fill="none"/><circle cx="62" cy="85" r="3" fill="#64748b"/>`
-      : (outfit === "suit" ? `<polygon points="48,76 52,76 51,92 49,92" fill="#dc2626"/>` : "");
-
-    return `<svg viewBox="0 0 100 100" width="76" height="76" style="border-radius:50%; background:#dbeafe; border:2px solid #3b82f6; flex-shrink:0;">
-      ${hairBack}
-      <path d="M18,96 Q20,74 50,74 Q80,74 82,96 Z" fill="${clothColor}"/>
-      ${badge}
-      <rect x="43" y="62" width="14" height="14" rx="5" fill="${skinColor}"/>
-      <ellipse cx="50" cy="46" rx="23" ry="26" fill="${skinColor}"/>
-      ${wrinkles}
-      ${hairFront}
-      ${brows}
-      <circle cx="40" cy="46" r="2.6" fill="#1e293b"/>
-      <circle cx="60" cy="46" r="2.6" fill="#1e293b"/>
-      ${glasses}
-      ${mouth}
+    // 丸みのある親しみやすい輪郭
+    return `<svg viewBox="0 0 120 120" width="112" height="112" style="border-radius:14px; border:2px solid #3b82f6; box-shadow:0 2px 6px rgba(0,0,0,0.12); flex-shrink:0;">
+      ${bgScene}
+      <g ${tilt}>
+        ${hairBack}
+        ${clothes}
+        <rect x="52" y="70" width="16" height="16" rx="6" fill="${skinShadow}"/>
+        <ellipse cx="34" cy="55" rx="3.8" ry="5.5" fill="${skinShadow}"/>
+        <ellipse cx="86" cy="55" rx="3.8" ry="5.5" fill="${skinShadow}"/>
+        <path d="M35,50 Q35,24 60,24 Q85,24 85,50 Q85,78 60,81 Q35,78 35,50 Z" fill="${skinColor}"/>
+        ${wrinkles}
+        ${hairFront}
+        ${brows}
+        ${eyes}
+        ${nose}
+        ${glasses}
+        ${mouth}
+        ${painGesture}
+      </g>
     </svg>`;
   }
+
 
   const RP_TEMPLATES = {
     hospital: [
