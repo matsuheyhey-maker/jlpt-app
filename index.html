@@ -343,10 +343,11 @@
       <div id="fc-stage" class="hidden" style="margin-top:16px; border-top:2px solid #e2e8f0; padding-top:14px;">
         <div id="fc-chat-log" style="max-height:360px; overflow-y:auto; display:flex; flex-direction:column; gap:10px; padding:10px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:10px; margin-bottom:12px;"></div>
         <div style="display:flex; gap:6px; align-items:center;">
-          <input type="text" id="fc-input" placeholder="文章で返事を入力（例：今日はとてもいい天気なので…）" style="flex:1; padding:12px; border-radius:10px; border:1px solid #cbd5e1; font-size:1rem;" onkeydown="if(event.key==='Enter') sendFreeChatMsg()">
+          <button id="fc-mic-btn" type="button" onclick="toggleVoiceInput('fc')" style="width:auto; padding:12px 14px; background:#ef4444; color:white; border:none; border-radius:10px; font-weight:bold; cursor:pointer; flex-shrink:0;" title="声で入力する">🎤</button>
+          <input type="text" id="fc-input" placeholder="🎤を押して話す、または文章で返事を入力…" style="flex:1; padding:12px; border-radius:10px; border:1px solid #cbd5e1; font-size:1rem;" onkeydown="if(event.key==='Enter') sendFreeChatMsg()">
           <button class="btn-primary" style="width:auto; padding:12px 16px; flex-shrink:0;" onclick="sendFreeChatMsg()">送信</button>
         </div>
-      </div>
+        <div id="fc-mic-status" style="font-size:0.8rem; color:#dc2626; margin-top:4px; min-height:1.2em;"></div>
     </div>
 
     <div id="rp-mode-box">
@@ -1406,27 +1407,28 @@
       evalBox.textContent = "採点エラー: " + e.message;
     }
   }
-    let recognition = null;
+  let recognition = null;
   let isRecording = false;
   let finalTranscriptText = "";
+  let activeVoiceTarget = "rp";
 
-  function toggleVoiceInput() {
+  function toggleVoiceInput(target = "rp") {
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRecognition) {
       alert("お使いのブラウザは音声入力に対応していません。\niPhoneは「Safari」、Android・PCは「Google Chrome」でお試しください。");
       return;
     }
 
-    const micBtn = document.getElementById("rp-mic-btn");
-    const statusEl = document.getElementById("rp-mic-status");
-    const inputEl = document.getElementById("rp-input");
-
-    // すでに録音中なら停止して、認識できた文字があれば送信する
     if (isRecording && recognition) {
       isRecording = false;
       recognition.stop();
       return;
     }
+
+    activeVoiceTarget = target || "rp";
+    const micBtn = document.getElementById(activeVoiceTarget + "-mic-btn");
+    const statusEl = document.getElementById(activeVoiceTarget + "-mic-status");
+    const inputEl = document.getElementById(activeVoiceTarget + "-input");
 
     try {
       if ("speechSynthesis" in window) window.speechSynthesis.cancel();
@@ -1434,8 +1436,8 @@
 
     recognition = new SpeechRecognition();
     recognition.lang = "ja-JP";
-    recognition.interimResults = true; // 話している途中もリアルタイムで文字起こしする
-    recognition.continuous = true;     // スマホで途中で勝手に切れるのを防ぐ
+    recognition.interimResults = true;
+    recognition.continuous = true;
 
     finalTranscriptText = inputEl.value ? inputEl.value + " " : "";
 
@@ -1457,7 +1459,6 @@
           interimTranscript += transcript;
         }
       }
-      // 確定した文字＋今話している途中の文字をリアルタイムで入力欄に表示
       inputEl.value = (finalTranscriptText + interimTranscript).trim();
     };
 
@@ -1482,9 +1483,12 @@
       micBtn.style.background = "#ef4444";
       statusEl.textContent = "";
 
-      // 入力欄に文字が入っていればそのままAIへ送信（修正したい場合は送信前に編集も可能）
       if (inputEl.value.trim() !== "" && !wasRecording) {
-        sendRoleplayMsg();
+        if (activeVoiceTarget === "fc") {
+          sendFreeChatMsg();
+        } else {
+          sendRoleplayMsg();
+        }
       }
     };
 
@@ -1494,7 +1498,6 @@
       statusEl.textContent = "⚠️ マイク起動エラー: ページを再読み込みしてお試しください。";
     }
   }
-  let fcState = { topic: "", history: [] };
 
   function switchTalkMode(mode) {
     const isRp = mode === "rp";
