@@ -175,6 +175,26 @@ export default async function handler(req, res) {
       const clean = raw.replace(/```json|```/g, "").trim();
       return res.status(200).setHeader("Content-Type", "application/json").send(clean);
     }
+        // 6. AI発信のおしゃべり＆リアルタイム文法・表現添削
+    if (action === "free_chat") {
+      const chatPrompt =
+        "あなたは親切で明るい日本語の会話パートナー（日本語教師）です。学習者と楽しく自然な日本語のキャッチボールをしながら、直前の学習者の日本語をチェックしてください。\n" +
+        "【会話テーマ】" + (body.topic || "日常の何気ない会話") + "\n" +
+        "【これまでの会話履歴】\n" + (body.history || "（会話開始）") + "\n" +
+        "【厳守ルール】\n" +
+        "1. 単語だけで答えられない質問（オープンクエスチョン）をする：あなたの返答(reply)は、学習者の発言への共感・リアクション（1文）＋「なぜですか？」「どんなところが〜ですか？」「〜についてどう思いますか？」のように理由や感想を文章で話したくなる次の質問（1文）で構成すること。\n" +
+        "2. 単語のみの返答への対応：学習者が「はい」「晴れ」「ラーメン」など単語だけで答えた場合は、correctionで「単語だけでなく、ぜひ文章で答えてみましょう！（例：『今日はとてもいい天気です』）」と優しく促し、replyでも文章で話すよう誘導すること。\n" +
+        "3. リアルタイム添削(correction)：学習者の直前の発言に文法・助詞・活用・不自然な言い回しがあれば、「💡 添削：『〇〇』→『△△』（理由を1文でやさしく）」と書くこと。間違いがなく自然であれば「✨ 自然な日本語です！」と書くこと。（会話開始時で学習者の発言がまだない場合は空文字\"\"にすること）\n" +
+        "4. ふりがな括弧（）は絶対に入れないこと。\n" +
+        "【厳守】必ず以下のJSON形式のみ出力してください（マークダウン記号は不要）：\n" +
+        "{\"reply\":\"AIの返答と次の質問（2文以内）\",\"correction\":\"直前の学習者の発言に対する添削コメント\"}";
+
+      const raw = await callGemini(chatPrompt);
+      const jsonMatch = raw.match(/\{[\s\S]*\}/);
+      const clean = jsonMatch ? jsonMatch[0] : raw.replace(/```json|```/g, "").trim();
+      return res.status(200).setHeader("Content-Type", "application/json").send(clean);
+    }
+
         let prompt = "";
        const baseRule =
       "【厳守ルール】" +
