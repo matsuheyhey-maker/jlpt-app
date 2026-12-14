@@ -1407,10 +1407,23 @@
       evalBox.textContent = "採点エラー: " + e.message;
     }
   }
-  let recognition = null;
+   let recognition = null;
   let isRecording = false;
   let finalTranscriptText = "";
   let activeVoiceTarget = "rp";
+
+  function resetMicUI(target) {
+    const t = target || activeVoiceTarget || "rp";
+    const micBtn = document.getElementById(t + "-mic-btn");
+    const statusEl = document.getElementById(t + "-mic-status");
+    if (micBtn) {
+      micBtn.textContent = "🎤";
+      micBtn.style.background = "#ef4444";
+    }
+    if (statusEl) {
+      statusEl.textContent = "";
+    }
+  }
 
   function toggleVoiceInput(target = "rp") {
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -1419,72 +1432,106 @@
       return;
     }
 
+    const currentTarget = target || "rp";
+    const micBtn = document.getElementById(currentTarget + "-mic-btn");
+    const statusEl = document.getElementById(currentTarget + "-mic-status");
+    const inputEl = document.getElementById(currentTarget + "-input");
+
+    // すでに録音中なら停止して送信処理へ進む
     if (isRecording && recognition) {
       isRecording = false;
-      recognition.stop();
+      try {
+        recognition.stop();
+      } catch (e) {
+        resetMicUI(currentTarget);
+      }
       return;
     }
 
-    activeVoiceTarget = target || "rp";
-    const micBtn = document.getElementById(activeVoiceTarget + "-mic-btn");
-    const statusEl = document.getElementById(activeVoiceTarget + "-mic-status");
-    const inputEl = document.getElementById(activeVoiceTarget + "-input");
+    // 1. 前回の音声認識インスタンスが少しでも残っていたら完全に破棄する（2回目以降のロック防止）
+    if (recognition) {
+      try {
+        recognition.onstart = null;
+        recognition.onresult = null;
+        recognition.onerror = null;
+        recognition.onend = null;
+        recognition.abort();
+      } catch (e) {}
+      recognition = null;
+    }
 
+    // 2. AIの読み上げ音声が再生中なら確実に停止し、少し間をおいてマイクを開く
     try {
-      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
     } catch (e) {}
 
-    recognition = new SpeechRecognition();
-    recognition.lang = "ja-JP";
-    recognition.interimResults = true;
-    recognition.continuous = true;
+    activeVoiceTarget = currentTarget;
+    finalTranscriptText = inputEl.value ? inputEl.value.trim() + " " : "";
 
-    finalTranscriptText = inputEl.value ? inputEl.value + " " : "";
+    const rec = new SpeechRecognition();
+    rec.lang = "ja-JP";
+    rec.interimResults = true;
+    rec.continuous = false; // スマホ・PCともに2回目以降が安定する単発確定モード
+    recognition = rec;
 
-    recognition.onstart = () => {
+    rec.onstart = () => {
       isRecording = true;
-      micBtn.textContent = "⏹ 送信";
-      micBtn.style.background = "#1e293b";
-      statusEl.style.color = "#dc2626";
-      statusEl.textContent = "🎙️ 聞き取り中... 話し終わったら「⏹ 送信」を押してください";
+      if (micBtn) {
+        micBtn.textContent = "⏹ 送信";
+        micBtn.style.background = "#1e293b";
+      }
+      if (statusEl) {
+        statusEl.style.color = "#dc2626";
+        statusEl.textContent = "🎙️ 聞き取り中... 日本語で話してください";
+      }
     };
 
-    recognition.onresult = (event) => {
+    rec.onresult = (event) => {
       let interimTranscript = "";
+      let sessionFinal = "";
       for (let i = event.resultIndex; i < event.results.length; i++) {
         const transcript = event.results[i][0].transcript;
         if (event.results[i].isFinal) {
-          finalTranscriptText += transcript;
+          sessionFinal += transcript;
         } else {
           interimTranscript += transcript;
         }
       }
-      inputEl.value = (finalTranscriptText + interimTranscript).trim();
-    };
-
-    recognition.onerror = (event) => {
-      isRecording = false;
-      micBtn.textContent = "🎤";
-      micBtn.style.background = "#ef4444";
-      statusEl.style.color = "#dc2626";
-      if (event.error === "not-allowed") {
-        statusEl.textContent = "⚠️ マイクが許可されていません。ブラウザの設定でマイクを許可してください。";
-      } else if (event.error === "no-speech") {
-        statusEl.textContent = "⚠️ 声が聞き取れませんでした。もう一度🎤を押して話してください。";
-      } else {
-        statusEl.textContent = "⚠️ 音声エラー (" + event.error + ")";
+      if (sessionFinal) {
+        finalTranscriptText += sessionFinal;
+      }
+      if (inputEl) {
+        inputEl.value = (finalTranscriptText + interimTranscript).trim();
       }
     };
 
-    recognition.onend = () => {
-      const wasRecording = isRecording;
+    rec.onerror = (event) => {
       isRecording = false;
-      micBtn.textContent = "🎤";
-      micBtn.style.background = "#ef4444";
-      statusEl.textContent = "";
+      recognition = null;
+      resetMicUI(currentTarget);
+      if (statusEl) {
+        statusEl.style.color = "#dc2626";
+        if (event.error === "not-allowed") {
+          statusEl.textContent = "⚠️ マイクが許可されていません。ブラウザの設定を確認してください。";
+        } else if (event.error === "no-speech") {
+          statusEl.textContent = "⚠️ 声が聞き取れませんでした。もう一度🎤を押して話してください。";
+        } else if (event.error !== "aborted") {
+          statusEl.textContent = "⚠️ 音声エラー (" + event.error + ")。もう一度🎤を押してください。";
+        }
+      }
+    };
 
-      if (inputEl.value.trim() !== "" && !wasRecording) {
-        if (activeVoiceTarget === "fc") {
+    rec.onend = () => {
+      isRecording = false;
+      recognition = null;
+      resetMicUI(currentTarget);
+      finalTranscriptText = "";
+
+      const textToSend = inputEl ? inputEl.value.trim() : "";
+      if (textToSend !== "") {
+        if (currentTarget === "fc") {
           sendFreeChatMsg();
         } else {
           sendRoleplayMsg();
@@ -1492,12 +1539,21 @@
       }
     };
 
-    try {
-      recognition.start();
-    } catch (e) {
-      statusEl.textContent = "⚠️ マイク起動エラー: ページを再読み込みしてお試しください。";
-    }
+    // AI音声停止直後のオーディオ競合を避けるため150ms待ってから起動
+    setTimeout(() => {
+      try {
+        rec.start();
+      } catch (e) {
+        isRecording = false;
+        recognition = null;
+        resetMicUI(currentTarget);
+        if (statusEl) {
+          statusEl.textContent = "⚠️ もう一度🎤を押してください。";
+        }
+      }
+    }, 150);
   }
+
 
   function switchTalkMode(mode) {
     const isRp = mode === "rp";
