@@ -1222,7 +1222,6 @@
     </svg>`;
   }
 
-
   const RP_TEMPLATES = {
     hospital: [
       {
@@ -1230,12 +1229,6 @@
         trait: "親切だが少し忙しい。丁寧な敬語で話す。",
         opener: "こんにちは。今日はどうなさいましたか？",
         missions: ["①昨日の夜から熱と喉の痛みがあることを伝える", "②健康保険証を家に忘れたことを伝え、今日受診できるか確認する"]
-      },
-      {
-        role: "整形外科の理学療法士", ageLabel: "30代・男性", ageGroup: "middle", gender: "male", outfit: "medical", mood: "smile",
-        trait: "穏やかで話しやすい。専門用語を使わずわかりやすく聞く。",
-        opener: "こんにちは。今日はどのあたりが痛みますか？",
-        missions: ["①3日前から重い荷物を持ったあとに腰が痛いことを伝える", "②仕事で毎日立ち仕事をしていることを伝える"]
       },
       {
         role: "腰痛を訴える患者（問診練習）", ageLabel: "70代・男性", ageGroup: "senior", gender: "male", outfit: "casual", mood: "pain",
@@ -1257,23 +1250,15 @@
         role: "市役所の窓口担当者", ageLabel: "40代・女性", ageGroup: "middle", gender: "female", outfit: "suit", mood: "normal",
         trait: "丁寧で事務的。きっちりとした敬語で話す。",
         opener: "いらっしゃいませ。本日はどのようなご用件でしょうか？",
-        missions: ["①引っ越しをしたので住所変更の手続きをしたいと伝える", "②在留カード（またはマイナンバーカード）を持っていることを伝える"]
-      }
-    ],
-    shop: [
-      {
-        role: "レストランの店員", ageLabel: "20代・男性", ageGroup: "young", gender: "male", outfit: "shop", mood: "pain",
-        trait: "丁寧で申し訳なさそうに話す。",
-        opener: "お待たせいたしました。ご注文はお決まりでしょうか？",
-        missions: ["①注文した料理が30分以上来ていないことを丁寧に伝える", "②あと10分で電車に乗らなければならないのでキャンセルできるか聞く"]
+        missions: ["①引っ越しをしたので住所変更の手続きをしたいと伝える", "②在留カードを持っていることを伝える"]
       }
     ]
   };
 
-  let rpState = { lv: "N3", persona: "", avatarSvg: "", ageLabel: "", missions: [], achieved: [], history: [] };
+  let rpState = { persona: "", avatarSvg: "", ageLabel: "", missions: [], achieved: [], history: [] };
 
-   async function startRoleplay() {
-    const startBtn = document.querySelector("#tab-roleplay .btn-ai");
+  async function startRoleplay() {
+    const startBtn = document.querySelector("#rp-mode-box .btn-ai");
     const origBtnText = "🎬 新しいシチュエーションで会話スタート";
 
     if (startBtn) {
@@ -1317,10 +1302,10 @@
     document.getElementById("rp-eval-box").classList.add("hidden");
     document.getElementById("rp-input").value = "";
     renderRoleplayUI();
-    speakRoleplayLine(tpl.opener);
   }
 
   function renderRoleplayUI() {
+    const userTurns = rpState.history.filter(h => h.speaker === "USER").length;
     const mBox = document.getElementById("rp-mission-box");
     mBox.innerHTML = `
       <div style="display:flex; gap:12px; align-items:center; margin-bottom:10px;">
@@ -1332,6 +1317,7 @@
         </div>
       </div>
       <div style="border-top:1px dashed #93c5fd; padding-top:8px;">
+        <div style="font-size:0.8rem; color:#2563eb; font-weight:bold; margin-bottom:4px;">💬 会話キャッチボール：現在 ${userTurns} 往復目（目標：4往復以上）</div>
         <div style="font-weight:bold; margin-bottom:4px;">🎯 達成ミッション：</div>
         ${rpState.missions.map((m, i) => `<div>${rpState.achieved[i] ? "✅" : "⬜"} ${m}</div>`).join("")}
       </div>`;
@@ -1347,14 +1333,18 @@
     logBox.scrollTop = logBox.scrollHeight;
   }
 
-
   function speakRoleplayLine(text) {
-    if (!("speechSynthesis" in window)) return;
-    window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = "ja-JP";
-    u.rate = 0.95;
-    window.speechSynthesis.speak(u);
+    if (!("speechSynthesis" in window) || !text) return;
+    try {
+      window.speechSynthesis.cancel();
+      const cleanText = text.replace(/[\(（][^\)）]*[\)）]/g, "");
+      const u = new SpeechSynthesisUtterance(cleanText);
+      u.lang = "ja-JP";
+      u.rate = 0.95;
+      u.onend = () => { try { window.speechSynthesis.cancel(); } catch (e) {} };
+      u.onerror = () => { try { window.speechSynthesis.cancel(); } catch (e) {} };
+      window.speechSynthesis.speak(u);
+    } catch (e) {}
   }
 
   async function sendRoleplayMsg() {
@@ -1366,12 +1356,14 @@
     rpState.history.push({ speaker: "USER", text: msg });
     renderRoleplayUI();
 
+    const userTurns = rpState.history.filter(h => h.speaker === "USER").length;
     const histText = rpState.history.map(h => (h.speaker === "USER" ? "学習者：" : "相手：") + h.text).join("\n");
     try {
       const data = await callQuizAPI({
         action: "rp_chat",
         persona: rpState.persona,
         mission: rpState.missions.join(" / "),
+        turnCount: userTurns,
         history: histText
       });
       if (Array.isArray(data.achieved)) {
@@ -1379,10 +1371,9 @@
       }
       rpState.history.push({ speaker: "AI", text: data.reply || "はい、わかりました。" });
       renderRoleplayUI();
-      speakRoleplayLine(data.reply);
 
-      if (data.done || rpState.achieved.every(Boolean)) {
-        setTimeout(() => finishRoleplay(), 800);
+      if (userTurns >= 4 && (data.done || rpState.achieved.every(Boolean))) {
+        setTimeout(() => finishRoleplay(), 900);
       }
     } catch (e) {
       alert("会話エラー: " + e.message);
@@ -1397,7 +1388,6 @@
     try {
       const data = await callQuizAPI({
         action: "rp_eval",
-        lv: rpState.lv,
         persona: rpState.persona,
         mission: rpState.missions.join(" / "),
         history: histText
@@ -1407,7 +1397,8 @@
       evalBox.textContent = "採点エラー: " + e.message;
     }
   }
-   let recognition = null;
+  // 音声入力（2回目以降も確実に連続起動する完全版）
+  let recognition = null;
   let isRecording = false;
   let finalTranscriptText = "";
   let activeVoiceTarget = "rp";
@@ -1420,9 +1411,7 @@
       micBtn.textContent = "🎤";
       micBtn.style.background = "#ef4444";
     }
-    if (statusEl) {
-      statusEl.textContent = "";
-    }
+    if (statusEl) statusEl.textContent = "";
   }
 
   function toggleVoiceInput(target = "rp") {
@@ -1437,18 +1426,12 @@
     const statusEl = document.getElementById(currentTarget + "-mic-status");
     const inputEl = document.getElementById(currentTarget + "-input");
 
-    // すでに録音中なら停止して送信処理へ進む
     if (isRecording && recognition) {
       isRecording = false;
-      try {
-        recognition.stop();
-      } catch (e) {
-        resetMicUI(currentTarget);
-      }
+      try { recognition.stop(); } catch (e) { resetMicUI(currentTarget); }
       return;
     }
 
-    // 1. 前回の音声認識インスタンスが少しでも残っていたら完全に破棄する（2回目以降のロック防止）
     if (recognition) {
       try {
         recognition.onstart = null;
@@ -1460,20 +1443,17 @@
       recognition = null;
     }
 
-    // 2. AIの読み上げ音声が再生中なら確実に停止し、少し間をおいてマイクを開く
     try {
-      if ("speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
-      }
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
     } catch (e) {}
 
     activeVoiceTarget = currentTarget;
-    finalTranscriptText = inputEl.value ? inputEl.value.trim() + " " : "";
+    finalTranscriptText = inputEl && inputEl.value ? inputEl.value.trim() + " " : "";
 
     const rec = new SpeechRecognition();
     rec.lang = "ja-JP";
     rec.interimResults = true;
-    rec.continuous = false; // スマホ・PCともに2回目以降が安定する単発確定モード
+    rec.continuous = false;
     recognition = rec;
 
     rec.onstart = () => {
@@ -1499,12 +1479,8 @@
           interimTranscript += transcript;
         }
       }
-      if (sessionFinal) {
-        finalTranscriptText += sessionFinal;
-      }
-      if (inputEl) {
-        inputEl.value = (finalTranscriptText + interimTranscript).trim();
-      }
+      if (sessionFinal) finalTranscriptText += sessionFinal;
+      if (inputEl) inputEl.value = (finalTranscriptText + interimTranscript).trim();
     };
 
     rec.onerror = (event) => {
@@ -1516,7 +1492,7 @@
         if (event.error === "not-allowed") {
           statusEl.textContent = "⚠️ マイクが許可されていません。ブラウザの設定を確認してください。";
         } else if (event.error === "no-speech") {
-          statusEl.textContent = "⚠️ 声が聞き取れませんでした。もう一度🎤を押して話してください。";
+          statusEl.textContent = "⚠️ 声が聞き取れませんでした。もう一度🎤を押してください。";
         } else if (event.error !== "aborted") {
           statusEl.textContent = "⚠️ 音声エラー (" + event.error + ")。もう一度🎤を押してください。";
         }
@@ -1539,7 +1515,6 @@
       }
     };
 
-    // AI音声停止直後のオーディオ競合を避けるため150ms待ってから起動
     setTimeout(() => {
       try {
         rec.start();
@@ -1547,13 +1522,13 @@
         isRecording = false;
         recognition = null;
         resetMicUI(currentTarget);
-        if (statusEl) {
-          statusEl.textContent = "⚠️ もう一度🎤を押してください。";
-        }
+        if (statusEl) statusEl.textContent = "⚠️ もう一度🎤を押してください。";
       }
     }, 150);
   }
 
+  // AI発信のおしゃべり＆リアルタイム添削
+  let fcState = { topic: "", history: [] };
 
   function switchTalkMode(mode) {
     const isRp = mode === "rp";
@@ -1577,7 +1552,6 @@
       document.getElementById("fc-stage").classList.remove("hidden");
       document.getElementById("fc-input").value = "";
       renderFreeChatUI();
-      speakRoleplayLine(firstReply);
     } catch (e) {
       alert("エラー: " + e.message);
     } finally {
@@ -1623,12 +1597,11 @@
       const reply = data.reply || "なるほど、そうなんですね！もう少し詳しく教えてもらえますか？";
       fcState.history.push({ speaker: "AI", text: reply, correction: data.correction || "" });
       renderFreeChatUI();
-      speakRoleplayLine(reply);
     } catch (e) {
       alert("通信エラー: " + e.message);
     }
   }
-
 </script>
 </body>
 </html>
+
