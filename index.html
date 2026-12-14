@@ -1372,13 +1372,14 @@
       evalBox.textContent = "採点エラー: " + e.message;
     }
   }
-  let recognition = null;
+    let recognition = null;
   let isRecording = false;
+  let finalTranscriptText = "";
 
   function toggleVoiceInput() {
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRecognition) {
-      alert("お使いのブラウザは音声入力に対応していません。iPhoneはSafari、Android・PCはChromeでお試しください。");
+      alert("お使いのブラウザは音声入力に対応していません。\niPhoneは「Safari」、Android・PCは「Google Chrome」でお試しください。");
       return;
     }
 
@@ -1386,75 +1387,77 @@
     const statusEl = document.getElementById("rp-mic-status");
     const inputEl = document.getElementById("rp-input");
 
+    // すでに録音中なら停止して、認識できた文字があれば送信する
     if (isRecording && recognition) {
+      isRecording = false;
       recognition.stop();
       return;
     }
 
-    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    try {
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    } catch (e) {}
 
     recognition = new SpeechRecognition();
     recognition.lang = "ja-JP";
-    recognition.interimResults = true;
-    recognition.continuous = false;
+    recognition.interimResults = true; // 話している途中もリアルタイムで文字起こしする
+    recognition.continuous = true;     // スマホで途中で勝手に切れるのを防ぐ
+
+    finalTranscriptText = inputEl.value ? inputEl.value + " " : "";
 
     recognition.onstart = () => {
       isRecording = true;
-      micBtn.textContent = "⏹ 停止";
+      micBtn.textContent = "⏹ 送信";
       micBtn.style.background = "#1e293b";
-      statusEl.textContent = "🎙️ 聞き取り中... 日本語で話してください";
+      statusEl.style.color = "#dc2626";
+      statusEl.textContent = "🎙️ 聞き取り中... 話し終わったら「⏹ 送信」を押してください";
     };
 
     recognition.onresult = (event) => {
-      let transcript = "";
+      let interimTranscript = "";
       for (let i = event.resultIndex; i < event.results.length; i++) {
-        transcript += event.results[i][0].transcript;
+        const transcript = event.results[i][0].transcript;
+        if (event.results[i].isFinal) {
+          finalTranscriptText += transcript;
+        } else {
+          interimTranscript += transcript;
+        }
       }
-      inputEl.value = transcript;
+      // 確定した文字＋今話している途中の文字をリアルタイムで入力欄に表示
+      inputEl.value = (finalTranscriptText + interimTranscript).trim();
     };
 
     recognition.onerror = (event) => {
-      statusEl.textContent = "⚠️ 音声認識エラー: " + event.error;
+      isRecording = false;
+      micBtn.textContent = "🎤";
+      micBtn.style.background = "#ef4444";
+      statusEl.style.color = "#dc2626";
+      if (event.error === "not-allowed") {
+        statusEl.textContent = "⚠️ マイクが許可されていません。ブラウザの設定でマイクを許可してください。";
+      } else if (event.error === "no-speech") {
+        statusEl.textContent = "⚠️ 声が聞き取れませんでした。もう一度🎤を押して話してください。";
+      } else {
+        statusEl.textContent = "⚠️ 音声エラー (" + event.error + ")";
+      }
     };
 
     recognition.onend = () => {
+      const wasRecording = isRecording;
       isRecording = false;
       micBtn.textContent = "🎤";
       micBtn.style.background = "#ef4444";
       statusEl.textContent = "";
-      if (inputEl.value.trim() !== "") {
+
+      // 入力欄に文字が入っていればそのままAIへ送信（修正したい場合は送信前に編集も可能）
+      if (inputEl.value.trim() !== "" && !wasRecording) {
         sendRoleplayMsg();
       }
     };
 
-    recognition.start();
-  }
-  let wordCache = {};
-
-  async function lookupWord(event, word) {
-    if (event) event.stopPropagation();
-    let popup = document.getElementById("word-popup-box");
-    if (!popup) {
-      popup = document.createElement("div");
-      popup.id = "word-popup-box";
-      popup.style.cssText = "position:fixed; bottom:16px; left:50%; transform:translateX(-50%); width:92%; max-width:520px; background:#0f172a; color:#f8fafc; padding:16px; border-radius:14px; box-shadow:0 10px 25px rgba(0,0,0,0.35); z-index:9999; font-size:0.92rem; line-height:1.6; border:1px solid #38bdf8;";
-      document.body.appendChild(popup);
-    }
-
-    popup.classList.remove("hidden");
-    if (wordCache[word]) {
-      popup.innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;"><strong style="color:#38bdf8; font-size:1.05rem;">📖 「${word}」の意味</strong><button onclick="document.getElementById('word-popup-box').classList.add('hidden')" style="width:auto; padding:2px 10px; background:#334155; color:white; border:none; border-radius:6px; cursor:pointer;">✕</button></div><div style="white-space:pre-wrap;">${wordCache[word]}</div>`;
-      return;
-    }
-
-    popup.innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center;"><strong style="color:#38bdf8;">📖 「${word}」を検索中...</strong><button onclick="document.getElementById('word-popup-box').classList.add('hidden')" style="width:auto; padding:2px 10px; background:#334155; color:white; border:none; border-radius:6px; cursor:pointer;">✕</button></div>`;
-
     try {
-      const data = await callQuizAPI({ action: "word_lookup", word: word });
-      wordCache[word] = data.text;
-      popup.innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;"><strong style="color:#38bdf8; font-size:1.05rem;">📖 「${word}」の意味</strong><button onclick="document.getElementById('word-popup-box').classList.add('hidden')" style="width:auto; padding:2px 10px; background:#334155; color:white; border:none; border-radius:6px; cursor:pointer;">✕</button></div><div style="white-space:pre-wrap;">${data.text}</div>`;
+      recognition.start();
     } catch (e) {
-      popup.innerHTML = `<div>検索エラー: ${e.message}</div>`;
+      statusEl.textContent = "⚠️ マイク起動エラー: ページを再読み込みしてお試しください。";
     }
   }
 
