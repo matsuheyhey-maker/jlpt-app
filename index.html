@@ -697,9 +697,30 @@
       instruction = "音声を聞いて、質問の答えとして最もよいものを、1・2・3・4から一つ選びなさい。";
     }
 
+    // 読解（長文・情報検索）の本文・チラシ枠レイアウトを自動生成
+    let passageHtml = "";
+    const rawPassage = (q.passage || "").trim();
+    if (rawPassage) {
+      const isInfoSearch = /情報検索|ポスター|案内|お知らせ|メール/.test(itemLabel + rawPassage);
+      if (isInfoSearch) {
+        passageHtml =
+          `<div style="background:#fffbeb; border:2px solid #f59e0b; border-radius:10px; padding:14px 16px; margin-bottom:14px; box-shadow:0 2px 6px rgba(245,158,11,0.12);">` +
+          `<div style="font-size:0.8rem; font-weight:bold; color:#b45309; border-bottom:1px dashed #fcd34d; padding-bottom:4px; margin-bottom:8px;">📋 お知らせ・案内資料</div>` +
+          `<div style="font-size:0.95rem; line-height:1.75; color:#1e293b; white-space:pre-wrap;">${formatRubyText(rawPassage)}</div>` +
+          `</div>`;
+      } else {
+        passageHtml =
+          `<div style="background:#f8fafc; border:1px solid #cbd5e1; border-left:4px solid #64748b; border-radius:8px; padding:14px 16px; margin-bottom:14px;">` +
+          `<div style="font-size:0.78rem; font-weight:bold; color:#475569; margin-bottom:6px;">📖 読解文章</div>` +
+          `<div style="font-size:0.98rem; line-height:1.85; color:#0f172a; white-space:pre-wrap;">${formatRubyText(rawPassage)}</div>` +
+          `</div>`;
+      }
+    }
+
     document.getElementById("q-text").innerHTML =
       `<div style="font-size:0.86rem; font-weight:bold; color:#1d4ed8; background:#eff6ff; border-left:4px solid #2563eb; padding:6px 10px; border-radius:4px; margin-bottom:10px;">${instruction}</div>` +
-      formatRubyText(q.q);
+      passageHtml +
+      `<div style="font-weight:bold; color:#0f172a;">${formatRubyText(q.q)}</div>`;
 
 
     const audioBox = document.getElementById("audio-box");
