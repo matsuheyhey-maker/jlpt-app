@@ -86,14 +86,18 @@ export default async function handler(req, res) {
       return flash ? flash.name : (valid[0] ? valid[0].name : "models/gemini-2.5-flash");
     }
 
-    async function callGemini(textPrompt) {
+    async function callGemini(textPrompt, jsonMode = false) {
       const modelName = await getActiveModel();
+      const reqBody = {
+        contents: [{ parts: [{ text: textPrompt }] }]
+      };
+      if (jsonMode) {
+        reqBody.generationConfig = { responseMimeType: "application/json" };
+      }
       const response = await fetch(host + modelName + ":generateContent", {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: textPrompt }] }]
-        })
+        body: JSON.stringify(reqBody)
       });
       const rawText = await response.text();
       let data;
@@ -107,7 +111,6 @@ export default async function handler(req, res) {
       }
       return data.candidates[0].content.parts[0].text;
     }
-
     if (action === "ask") {
       const askPrompt = "日本語教師として、次のJLPT問題で「" + body.wrong + "」が不正解で「" + body.correct + "」が正解になる理由を、やさしい日本語で3行以内で簡潔に説明してください。\n問題：" + body.q;
       const reply = await callGemini(askPrompt);
@@ -263,7 +266,7 @@ export default async function handler(req, res) {
       }
     }
 
-    const rawOutput = await callGemini(prompt);
+    const rawOutput = await callGemini(prompt, true);
     const jsonMatch = rawOutput.match(/\[[\s\S]*\]/);
     const cleanJson = jsonMatch ? jsonMatch[0] : rawOutput.replace(/```json|```/g, "").trim();
 
