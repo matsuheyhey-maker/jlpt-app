@@ -674,7 +674,33 @@
     const q = questions[currentIndex];
     document.getElementById("q-badge").textContent = `${q.lv || "JLPT"} | ${q.g || ""} ${q.item ? "・" + q.item : ""}`;
     document.getElementById("q-progress").textContent = `${currentIndex + 1} / ${questions.length}`;
-    document.getElementById("q-text").innerHTML = formatRubyText(q.q);
+        // 出題項目に応じた「答えを求める指示文」を自動生成して問題文の上に表示
+    const itemLabel = (q.item || "") + " " + (q.g || "");
+    let instruction = "次の問いの答えとして最もよいものを、1・2・3・4から一つ選びなさい。";
+    if (/漢字読み/.test(itemLabel)) {
+      instruction = "【　】の言葉の読み方として最もよいものを、1・2・3・4から一つ選びなさい。";
+    } else if (/表記/.test(itemLabel)) {
+      instruction = "【　】の言葉を漢字で書くとき、最もよいものを1・2・3・4から一つ選びなさい。";
+    } else if (/文脈規定|語形成/.test(itemLabel)) {
+      instruction = "（　　　）に入れるのに最もよいものを、1・2・3・4から一つ選びなさい。";
+    } else if (/言い換え/.test(itemLabel)) {
+      instruction = "（　　　）の言葉と意味が最も近いものを、1・2・3・4から一つ選びなさい。";
+    } else if (/用法/.test(itemLabel)) {
+      instruction = "次の言葉の使い方として最もよいものを、1・2・3・4から一つ選びなさい。";
+    } else if (/組み立て|★/.test(itemLabel) || (q.q && q.q.includes("★"))) {
+      instruction = "次の文の ★ に入る最もよいものを、1・2・3・4から一つ選びなさい。";
+    } else if (/文法/.test(itemLabel)) {
+      instruction = "次の文の（　　　）に入れるのに最もよいものを、1・2・3・4から一つ選びなさい。";
+    } else if (/読解|内容理解|統合理解|情報検索/.test(itemLabel)) {
+      instruction = "次の文章を読んで、後の問いに対する答えとして最もよいものを、1・2・3・4から一つ選びなさい。";
+    } else if (/聴解|課題理解|ポイント理解|概要理解|発話表現|即時応答/.test(itemLabel)) {
+      instruction = "音声を聞いて、質問の答えとして最もよいものを、1・2・3・4から一つ選びなさい。";
+    }
+
+    document.getElementById("q-text").innerHTML =
+      `<div style="font-size:0.86rem; font-weight:bold; color:#1d4ed8; background:#eff6ff; border-left:4px solid #2563eb; padding:6px 10px; border-radius:4px; margin-bottom:10px;">${instruction}</div>` +
+      formatRubyText(q.q);
+
 
     const audioBox = document.getElementById("audio-box");
     const scriptText = document.getElementById("script-text");
