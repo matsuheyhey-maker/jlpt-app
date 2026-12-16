@@ -63,54 +63,72 @@ export default async function handler(req, res) {
       return res.status(500).json({ error: "AI音声生成エラー: " + lastErr });
     }
 
-    async function getActiveModel() {
-      const listRes = await fetch(host + "models", {
-        headers: { "x-goog-api-key": apiKey }
-      });
-      const listText = await listRes.text();
-      if (!listRes.ok) {
-        throw new Error("モデル一覧取得エラー(" + listRes.status + ")");
+        async function getCandidateModels() {
+      const fallback = ["models/gemini-2.5-flash", "models/gemini-2.5-flash-lite", "models/gemini-2.0-flash"];
+      try {
+        const listRes = await fetch(host + "models", {
+          headers: { "x-goog-api-key": apiKey }
+        });
+        if (!listRes.ok) return fallback;
+        const listData = await listRes.json();
+        const valid = (listData.models || []).filter(function(m) {
+          const n = m.name.toLowerCase();
+          return m.supportedGenerationMethods &&
+                 m.supportedGenerationMethods.indexOf("generateContent") !== -1 &&
+                 n.indexOf("tts") === -1 &&
+                 n.indexOf("image") === -1 &&
+                 n.indexOf("audio") === -1 &&
+                 n.indexOf("embedding") === -1;
+        });
+        const flashList = valid
+          .filter(function(m) { return m.name.indexOf("flash") !== -1; })
+          .map(function(m) { return m.name; });
+        const ordered = [];
+        const add = (name) => { if (name && ordered.indexOf(name) === -1) ordered.push(name); };
+        add("models/gemini-2.5-flash");
+        flashList.filter(n => n.indexOf("lite") === -1).forEach(add);
+        flashList.forEach(add);
+        fallback.forEach(add);
+        return ordered.length > 0 ? ordered : fallback;
+      } catch (e) {
+        return fallback;
       }
-      const listData = JSON.parse(listText);
-      const valid = (listData.models || []).filter(function(m) {
-        const n = m.name.toLowerCase();
-        return m.supportedGenerationMethods &&
-               m.supportedGenerationMethods.indexOf("generateContent") !== -1 &&
-               n.indexOf("tts") === -1 &&
-               n.indexOf("image") === -1 &&
-               n.indexOf("audio") === -1 &&
-               n.indexOf("embedding") === -1;
-      });
-      const flash = valid.find(function(m) { return m.name.indexOf("lite") !== -1; }) ||
-                    valid.find(function(m) { return m.name.indexOf("flash") !== -1; });
-      return flash ? flash.name : (valid[0] ? valid[0].name : "models/gemini-2.5-flash");
     }
 
     async function callGemini(textPrompt, jsonMode = false) {
-      const modelName = await getActiveModel();
-      const reqBody = {
-        contents: [{ parts: [{ text: textPrompt }] }]
-      };
-      if (jsonMode) {
-        reqBody.generationConfig = { responseMimeType: "application/json" };
+      const models = await getCandidateModels();
+      let lastError = "AI応答エラー";
+      for (let i = 0; i < Math.min(models.length, 4); i++) {
+        const modelName = models[i];
+        const reqBody = {
+          contents: [{ parts: [{ text: textPrompt }] }]
+        };
+        if (jsonMode) {
+          reqBody.generationConfig = { responseMimeType: "application/json" };
+        }
+        const response = await fetch(host + modelName + ":generateContent", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+          body: JSON.stringify(reqBody)
+        });
+        const rawText = await response.text();
+        let data;
+        try {
+          data = JSON.parse(rawText);
+        } catch (e) {
+          lastError = "HTTP " + response.status + " (" + modelName + ")";
+          continue;
+        }
+        if (data.error) {
+          lastError = data.error.message + " (" + modelName + ")";
+          continue;
+        }
+        const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (text) return text;
       }
-      const response = await fetch(host + modelName + ":generateContent", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-        body: JSON.stringify(reqBody)
-      });
-      const rawText = await response.text();
-      let data;
-      try {
-        data = JSON.parse(rawText);
-      } catch (e) {
-        throw new Error("HTTP " + response.status + " (" + modelName + ")");
-      }
-      if (data.error) {
-        throw new Error(data.error.message + " (" + modelName + ")");
-      }
-      return data.candidates[0].content.parts[0].text;
+      throw new Error(lastError);
     }
+
     if (action === "ask") {
       const askPrompt = "日本語教師として、次のJLPT問題で「" + body.wrong + "」が不正解で「" + body.correct + "」が正解になる理由を、やさしい日本語で3行以内で簡潔に説明してください。\n問題：" + body.q;
       const reply = await callGemini(askPrompt);
