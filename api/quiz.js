@@ -221,19 +221,25 @@ export default async function handler(req, res) {
       }
       return "【ふりがな基準：ミックス】N4基礎漢字にはふりがなを付けず、各問題のレベル(N4/N3/N2)に応じた難読漢字にのみ「漢字（ふりがな）」を付けること。";
     }
+    
+    const verifyRule =
+      "【解答・解説の精度保証ルール（最重要）】" +
+      "1. 必ず最初に verify 欄で選択肢4つの正誤理由を1つずつ検証すること。" +
+      "2. answer_text には、選択肢配列 o の中から【正解となる1つの文字列と1文字も違わず完全一致する文字列】をそのまま入れること。" +
+      "3. 解説(e)の中では絶対に『1番が正解』『一番上が正しい』『2つ目の〜』のように選択肢の順番や番号を書かないこと（アプリ側で選択肢をシャッフルするため）。必ず単語や文法の文字列そのものを使って、①なぜそれが正解か、②他の選択肢がなぜ誤りか、を具体的に解説すること。";
 
-    const jsonSchema = "[{\"lv\":\"N4/N3/N2\",\"g\":\"文字・語彙/文法/読解/聴解\",\"item\":\"出題項目名\",\"q\":\"問題文\",\"prefix\":\"★問題のみ：空欄の前の文\",\"order_parts\":[\"★問題のみ：1番目の語\",\"2番目の語\",\"3番目の語\",\"4番目の語\"],\"suffix\":\"★問題のみ：空欄の後ろの文\",\"audio\":\"\",\"dict\":[],\"o\":[\"選択肢1\",\"選択肢2\",\"選択肢3\",\"選択肢4\"],\"a\":0,\"e\":\"簡潔な解説\"}]";
+    const jsonSchema = "[{\"lv\":\"N4/N3/N2\",\"g\":\"文字・語彙/文法/読解/聴解\",\"item\":\"出題項目名\",\"q\":\"問題文\",\"prefix\":\"★問題のみ：空欄の前の文\",\"order_parts\":[\"★問題のみ：1番目の語\",\"2番目の語\",\"3番目の語\",\"4番目の語\"],\"suffix\":\"★問題のみ：空欄の後ろの文\",\"audio\":\"\",\"dict\":[],\"o\":[\"選択肢1\",\"選択肢2\",\"選択肢3\",\"選択肢4\"],\"verify\":\"各選択肢の正誤根拠\",\"answer_text\":\"正解の選択肢の文字列そのもの\",\"e\":\"【正解の理由】〜【他の選択肢が誤りである理由】〜\"}]";
 
     if (action === "mock_block") {
       const lv = body.lv || "N3";
       const sec = body.sec || "文字・語彙";
       const count = Math.min(body.count || 10, 10);
       const subGuide = body.guide || "";
-      prompt = "JLPT「" + lv + "」【" + sec + "】の4択問題を" + count + "問作成。内訳:" + subGuide + "。" + baseRule + getRubyRule(lv) + "聴解は「男：〜 女：〜」をaudioに記入。JSON配列のみ出力:" + jsonSchema;
+      prompt = "JLPT「" + lv + "」【" + sec + "】の4択問題を" + count + "問作成。内訳:" + subGuide + "。" + baseRule + verifyRule + getRubyRule(lv) + "聴解は「男：〜 女：〜」をaudioに記入。JSON配列のみ出力:" + jsonSchema;
     } else if (action === "diag_block") {
       const sec = body.sec || "文字・語彙";
-      prompt = "JLPT実力診断【" + sec + "】の4択問題をN4を2問、N3を2問、N2を2問（計6問）作成。" + baseRule + "【ふりがな基準】N4問題はそのレベルに合った難読語のみ、N3問題はN4漢字にふりがな不要、N2問題はN3までの日常漢字にふりがな不要。聴解は「男：〜 女：〜」をaudioに記入。JSON配列のみ出力:" + jsonSchema;
-        } else {
+      prompt = "JLPT実力診断【" + sec + "】の4択問題をN4を2問、N3を2問、N2を2問（計6問）作成。" + baseRule + verifyRule + "【ふりがな基準】N4問題はそのレベルに合った難読語のみ、N3問題はN4漢字にふりがな不要、N2問題はN3までの日常漢字にふりがな不要。聴解は「男：〜 女：〜」をaudioに記入。JSON配列のみ出力:" + jsonSchema;
+    } else {
       const lv = body.lv || "N4〜N2ミックス";
       const gn = body.gn || "全ジャンル";
       const isListening = /聴解|課題理解|ポイント理解|概要理解|発話表現|即時応答/.test(gn);
@@ -246,12 +252,13 @@ export default async function handler(req, res) {
           "2. すべての問題の audio に、自然な日本語の会話スクリプト（例：「男：すみません、資料のコピーは終わりましたか。\\n女：あ、すみません。今コピー機が混んでいて、あと5分ほどかかります。\\n男：わかりました。じゃあ先に会議室に行っていますね。」）を必ず入れること（audioにはふりがな括弧を絶対に入れないこと）。\n" +
           "3. q には音声を聞いたあとの質問文（例：「男の人はこのあとまず何をしますか。」）を入れること。\n" +
           "4. 選択肢4つ(o)はすべて異なる内容にすること。\n" +
+          verifyRule +
           "JSON配列のみ出力:" + jsonSchema;
       } else {
         prompt =
           "JLPT対策4択問題を4問作成。レベル「" + lv + "」、出題項目「" + gn + "」。\n" +
           "【重要】指定された出題項目「" + gn + "」以外のジャンル（勝手に漢字読みに変える等）は絶対に出題しないこと。\n" +
-          baseRule + getRubyRule(lv) +
+          baseRule + verifyRule + getRubyRule(lv) +
           "★並べ替えや情報検索ポスターも対象なら再現。JSON配列のみ出力:" + jsonSchema;
       }
     }
@@ -263,6 +270,10 @@ export default async function handler(req, res) {
     let parsed = JSON.parse(cleanJson);
     if (Array.isArray(parsed)) {
       parsed = parsed.map(item => {
+        if (!item || !Array.isArray(item.o)) return null;
+        item.o = item.o.map(s => String(s).trim());
+
+        // ★並べ替え問題（プログラム側で順番・正解・解説を100%確定生成）
         if (Array.isArray(item.order_parts) && item.order_parts.length === 4) {
           const parts = item.order_parts.map(s => String(s).trim());
           if (new Set(parts).size === 4) {
@@ -284,11 +295,30 @@ export default async function handler(req, res) {
             const fullSentence = `${pre}${parts.join(" ")}${suf}`;
             const origExp = item.e ? `\n${item.e}` : "";
             item.e = `【正しい順番】${orderFlow}\n【完成する文】${fullSentence}${origExp}`;
+            return item;
           }
         }
+
+        // 通常問題：answer_text（正解文字列）から正確なインデックス a をプログラムで逆算する
+        const ansText = String(item.answer_text || "").trim();
+        let foundIdx = item.o.indexOf(ansText);
+        if (foundIdx === -1 && ansText) {
+          // ふりがな表記の微妙な違いを吸収して一致検索
+          const stripRuby = s => s.replace(/[\(（][^\)）]*[\)）]/g, "").trim();
+          foundIdx = item.o.findIndex(opt => stripRuby(opt) === stripRuby(ansText));
+        }
+        if (foundIdx !== -1) {
+          item.a = foundIdx;
+        } else if (typeof item.a !== "number" || item.a < 0 || item.a > 3) {
+          return null; // 正解が選択肢と一致しない問題は除外
+        }
+
+        // 解説の先頭にプログラム確定の正解文字列を明記し、番号の食い違いをゼロにする
+        const trueAnswer = item.o[item.a];
+        item.e = `【正解】「${trueAnswer}」\n${item.e || ""}`;
         return item;
       }).filter(item =>
-        item && Array.isArray(item.o) && new Set(item.o.map(s => String(s).trim())).size === 4
+        item && Array.isArray(item.o) && new Set(item.o).size === 4
       );
     }
 
