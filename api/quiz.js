@@ -208,7 +208,8 @@ export default async function handler(req, res) {
       "4. 出題項目ごとの形式を100%厳守すること：" +
       "・『漢字読み』：完成文中の対象漢字だけを【】で囲み（例：胃の【痛み】）、選択肢はひらがな4つ。" +
       "・『表記』：完成文中の対象ひらがなだけを【】で囲み（例：あしたは【てんき】だ）、選択肢は漢字4つ。" +
-      "・『文脈規定』『語形成』『文法』：空欄は下線＿＿＿を使わず、必ず全角括弧（　　　）を使うこと。" +
+      "・『文脈規定』『語形成』：空欄は下線＿＿＿を使わず、必ず全角括弧（　　　）を使うこと。" +
+      "・『文法』『文の文法1』『文章の文法』：空欄は必ず全角括弧（　　　）を使い、選択肢(o)には単なる名詞・一般動詞の単語（例：顔・話・声・態度など）を絶対に並べないこと！必ず助詞・活用形・文型表現（例：かのような・かのように・かのようだ・かのようで、〜にもかかわらず、〜おかげで等）の文法事項を問う4択にすること。" +
       "・『言い換え』『言い換え類義』：空欄を作らず、例文中の対象語句だけを【】で囲み（例：彼は毎日【熱心に】勉強している）、意味が最も近い言い換え表現を4択にすること。" +
       "・『用法』：空欄を作らず、q には対象語句（例：【解決】）だけを書き、選択肢(o)の4つすべてにその言葉を使った短文を入れて正しい使い方を1つ選ばせること。" +
       "・『読解（内容理解・統合理解・情報検索）』：空欄（　　　）を作らず、本文や案内チラシを passage に書き、設問文だけを q に書くこと。" +
@@ -241,7 +242,7 @@ export default async function handler(req, res) {
       const sec = body.sec || "文字・語彙";
       const count = Math.min(body.count || 10, 10);
       const subGuide = body.guide || "";
-      prompt = "JLPT「" + lv + "」【" + sec + "】の4択問題を" + count + "問作成。内訳:" + subGuide + "。" + baseRule + verifyRule + getRubyRule(lv) + "聴解は「男：〜 女：〜」をaudioに記入。JSON配列のみ出力:" + jsonSchema;
+      prompt = "JLPT「" + lv + "」【" + sec + "】の4択問題を" + count + "問作成。内訳:" + subGuide + "。" + baseRule + verifyRule + getRubyRule(lv) + "★並べ替え問題は必ずprefix・order_parts(4要素)・suffixを埋めること。聴解は「男：〜 女：〜」をaudioに記入。JSON配列のみ出力:" + jsonSchema;
     } else if (action === "diag_block") {
       const sec = body.sec || "文字・語彙";
       prompt = "JLPT実力診断【" + sec + "】の4択問題をN4を2問、N3を2問、N2を2問（計6問）作成。" + baseRule + verifyRule + "【ふりがな基準】N4問題はそのレベルに合った難読語のみ、N3問題はN4漢字にふりがな不要、N2問題はN3までの日常漢字にふりがな不要。聴解は「男：〜 女：〜」をaudioに記入。JSON配列のみ出力:" + jsonSchema;
@@ -280,30 +281,35 @@ export default async function handler(req, res) {
         if (!item || !Array.isArray(item.o)) return null;
         item.o = item.o.map(s => String(s).trim());
 
-        // ★並べ替え問題
-        if (Array.isArray(item.order_parts) && item.order_parts.length === 4) {
-          const parts = item.order_parts.map(s => String(s).trim());
-          if (new Set(parts).size === 4) {
-            const starPos = Math.floor(Math.random() * 4);
-            const targetWord = parts[starPos];
-            const slots = [0, 1, 2, 3].map(i => (i === starPos ? "★" : "＿＿＿"));
-            const pre = (item.prefix || "").trim();
-            const suf = (item.suffix || "").trim();
-            item.q = `${pre} ${slots.join(" ")} ${suf}`.trim();
-
-            const shuffled = [...parts].sort(() => Math.random() - 0.5);
-            item.o = shuffled;
-            item.a = shuffled.indexOf(targetWord);
-
-            const orderFlow = parts.map((w, idx) => {
-              const num = shuffled.indexOf(w) + 1;
-              return idx === starPos ? `★${num}.${w}` : `${num}.${w}`;
-            }).join(" → ");
-            const fullSentence = `${pre}${parts.join(" ")}${suf}`;
-            const origExp = item.e ? `\n${item.e}` : "";
-            item.e = `【正しい順番】${orderFlow}\n【完成する文】${fullSentence}${origExp}`;
-            return item;
+        // ★並べ替え問題（4パーツ揃っている場合のみ生成し、不完全な問題は除外する）
+        const isStarQuestion = /組み立て|★/.test(String(item.item || ""));
+        if (isStarQuestion) {
+          if (!Array.isArray(item.order_parts) || item.order_parts.length !== 4) {
+            return null;
           }
+          const parts = item.order_parts.map(s => String(s).trim()).filter(Boolean);
+          if (parts.length !== 4 || new Set(parts).size !== 4) {
+            return null;
+          }
+          const starPos = Math.floor(Math.random() * 4);
+          const targetWord = parts[starPos];
+          const slots = [0, 1, 2, 3].map(i => (i === starPos ? "★" : "＿＿＿"));
+          const pre = (item.prefix || "").trim();
+          const suf = (item.suffix || "").trim();
+          item.q = `${pre} ${slots.join(" ")} ${suf}`.trim();
+
+          const shuffled = [...parts].sort(() => Math.random() - 0.5);
+          item.o = shuffled;
+          item.a = shuffled.indexOf(targetWord);
+
+          const orderFlow = parts.map((w, idx) => {
+            const num = shuffled.indexOf(w) + 1;
+            return idx === starPos ? `★${num}.${w}` : `${num}.${w}`;
+          }).join(" → ");
+          const fullSentence = `${pre}${parts.join(" ")}${suf}`;
+          const origExp = item.e ? `\n${item.e}` : "";
+          item.e = `【正しい順番】${orderFlow}\n【完成する文】${fullSentence}${origExp}`;
+          return item;
         }
 
         // 1. 「文の組み立て★」以外の問題では、下線や横棒をすべて全角括弧（　　　）に統一する
