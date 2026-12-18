@@ -997,6 +997,7 @@
 
 
        document.getElementById("exp-text").innerHTML = formatRubyText(q.e || "");
+    q.isCorrect = isCorrect;
 
     const dictBox = document.getElementById("dict-box");
     if (Array.isArray(q.dict) && q.dict.length > 0) {
