@@ -584,9 +584,10 @@
   }
 
     function switchTab(tabName) {
-    document.querySelectorAll(".tab-btn").forEach((btn, idx) => {
-            btn.classList.toggle("active", ["practice", "mock", "diag", "review", "stats", "roleplay"][idx] === tabName);
-    });
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        const onclickAttr = btn.getAttribute("onclick") || "";
+        btn.classList.toggle("active", onclickAttr.includes(`'${tabName}'`));
+      });
     document.querySelectorAll(".tab-content").forEach(el => el.classList.add("hidden"));
     document.getElementById("tab-" + tabName).classList.remove("hidden");
     document.getElementById("quiz-area").classList.add("hidden");
