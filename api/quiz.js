@@ -63,42 +63,16 @@ export default async function handler(req, res) {
       return res.status(500).json({ error: "AI音声生成エラー: " + lastErr });
     }
 
-        async function getCandidateModels() {
-      const fallback = ["models/gemini-2.5-flash", "models/gemini-2.5-flash-lite", "models/gemini-2.0-flash"];
-      try {
-        const listRes = await fetch(host + "models", {
-          headers: { "x-goog-api-key": apiKey }
-        });
-        if (!listRes.ok) return fallback;
-        const listData = await listRes.json();
-        const valid = (listData.models || []).filter(function(m) {
-          const n = m.name.toLowerCase();
-          return m.supportedGenerationMethods &&
-                 m.supportedGenerationMethods.indexOf("generateContent") !== -1 &&
-                 n.indexOf("tts") === -1 &&
-                 n.indexOf("image") === -1 &&
-                 n.indexOf("audio") === -1 &&
-                 n.indexOf("embedding") === -1;
-        });
-        const flashList = valid
-          .filter(function(m) { return m.name.indexOf("flash") !== -1; })
-          .map(function(m) { return m.name; });
-        const ordered = [];
-        const add = (name) => { if (name && ordered.indexOf(name) === -1) ordered.push(name); };
-        add("models/gemini-2.5-flash");
-        flashList.filter(n => n.indexOf("lite") === -1).forEach(add);
-        flashList.forEach(add);
-        fallback.forEach(add);
-        return ordered.length > 0 ? ordered : fallback;
-      } catch (e) {
-        return fallback;
-      }
-    }
-
-    async function callGemini(textPrompt, jsonMode = false) {
-      const models = await getCandidateModels();
+        async function callGemini(textPrompt, jsonMode = false) {
+      // 一覧取得の通信を省き、高速・高精度モデルを直接順番に試行する
+      const models = [
+        "models/gemini-2.5-flash",
+        "models/gemini-2.5-flash-lite",
+        "models/gemini-2.0-flash"
+      ];
       let lastError = "AI応答エラー";
-      for (let i = 0; i < Math.min(models.length, 4); i++) {
+
+      for (let i = 0; i < models.length; i++) {
         const modelName = models[i];
         const reqBody = {
           contents: [{ parts: [{ text: textPrompt }] }]
@@ -106,6 +80,13 @@ export default async function handler(req, res) {
         if (jsonMode) {
           reqBody.generationConfig = { responseMimeType: "application/json" };
         }
+        // 2.5系の過剰な長考（thinking）を抑えて応答スピードを2〜3倍高速化
+        if (modelName.indexOf("2.5") !== -1) {
+          reqBody.generationConfig = Object.assign({}, reqBody.generationConfig, {
+            thinkingConfig: { thinkingBudget: 0 }
+          });
+        }
+
         const response = await fetch(host + modelName + ":generateContent", {
           method: "POST",
           headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
@@ -128,6 +109,7 @@ export default async function handler(req, res) {
       }
       throw new Error(lastError);
     }
+
 
     if (action === "ask") {
       const askPrompt = "日本語教師として、次のJLPT問題で「" + body.wrong + "」が不正解で「" + body.correct + "」が正解になる理由を、やさしい日本語で3行以内で簡潔に説明してください。\n問題：" + body.q;
