@@ -188,51 +188,46 @@
     <div class="card">
       <h2>✨ AIでピンポイント特訓問題を作る</h2>
       <div class="form-group">
-        <label>対象レベル</label>
+        <label>レベルを選んでください</label>
         <select id="prac-level">
-          <option value="N4〜N2ミックス">N4〜N2 ミックス</option>
-          <option value="N4">N4（基礎）</option>
-          <option value="N3">N3（中級・日常）</option>
-          <option value="N2">N2（中上級・ビジネス）</option>
+          <option value="N4">N4 </option>
+          <option value="N3" selected>N3 </option>
+          <option value="N2">N2 </option>
         </select>
       </div>
       <div class="form-group">
-        <label>出題分野・構成要素</label>
+        <label>出題形式を選んでください</label>
         <select id="prac-genre">
-          <option value="全ジャンル総合">全ジャンル総合</option>
-          <optgroup label="言語知識（文字・語彙）">
-            <option value="漢字読み">問題1：漢字読み</option>
-            <option value="表記">問題2：表記（ひらがな→漢字）</option>
-            <option value="語形成">問題3：語形成（N2）</option>
-            <option value="文脈規定">問題4：文脈規定（空欄補充）</option>
-            <option value="言い換え類義">問題5：言い換え類義</option>
-            <option value="用法">問題6：用法（正しい使い方）</option>
+          <optgroup label="文字・語彙">
+            <option value="文字・語彙：漢字読み">問題１：漢字読み</option>
+            <option value="文字・語彙：表記">問題２：表記（ひらがな→漢字）</option>
+            <option value="文字・語彙：語形成">問題３：語形成（※N2のみ）</option>
+            <option value="文字・語彙：文脈規定">問題３(４)：文脈規定</option>
+            <option value="文字・語彙：言い換え類義">問題４(５)：言い換え類義</option>
+            <option value="文字・語彙：用法">問題５(６)：用法</option>
           </optgroup>
-          <optgroup label="言語知識（文法）">
-            <option value="文の文法1">文の文法1（文法形式の判断）</option>
-            <option value="文の組み立て★">文の組み立て（★並べ替え）</option>
-            <option value="文章の文法">文章の文法</option>
+          <optgroup label="文法">
+            <option value="文法：文の文法1（文法形式の判断）">問題１：文の文法（穴埋め）</option>
+            <option value="文法：文の文法2（文の組み立て★）">問題２：文の組み立て（★並べ替え）</option>
+            <option value="文法：文章の文法">問題３：文章の文法</option>
           </optgroup>
           <optgroup label="読解">
-            <option value="内容理解(短文)">内容理解（短文）</option>
-            <option value="内容理解(中文)">内容理解（中文）</option>
-            <option value="内容理解(長文)">内容理解（長文）</option>
-            <option value="統合理解">統合理解（AとBの比較）</option>
-            <option value="情報検索">情報検索（お知らせ・チラシ）</option>
+            <option value="読解：内容理解（短文）">問題１：内容理解（短文）</option>
+            <option value="読解：内容理解（中文）">問題２：内容理解（中文）</option>
+            <option value="読解：内容理解（長文）">問題３：内容理解（長文）</option>
+            <option value="読解：統合理解">問題４：統合理解（※N2のみ）</option>
+            <option value="読解：主張理解（長文）">問題５：主張理解（長文・※N2のみ）</option>
+            <option value="読解：情報検索">問題６：情報検索（お知らせ・チラシ）</option>
           </optgroup>
-          <optgroup label="聴解（音声読み上げ付き）">
-            <option value="課題理解">問題1：課題理解（聴解）</option>
-            <option value="ポイント理解">問題2：ポイント理解（聴解）</option>
-            <option value="概要理解">問題3：概要理解（聴解）</option>
-            <option value="発話表現">問題4：発話表現（聴解）</option>
-            <option value="即時応答">問題5：即時応答（聴解）</option>
+          <optgroup label="聴解">
+            <option value="聴解：課題理解">問題１：課題理解</option>
+            <option value="聴解：ポイント理解">問題２：ポイント理解</option>
+            <option value="聴解：概要理解">問題３：概要理解（※N3・N2）</option>
+            <option value="聴解：発話表現">問題４：発話表現（※N4・N3）</option>
+            <option value="聴解：即時応答">問題５：即時応答</option>
           </optgroup>
         </select>
       </div>
-      <button class="btn-ai" onclick="startPractice()">✨ AIで練習問題を作成する</button>
-      <button class="btn-outline" onclick="startBuiltinPractice()">📖 内蔵サンプル問題で練習する（通信なし・即時）</button>
-    </div>
-  </div>
 
   <!-- 2. 模擬試験（タイマーなし） -->
   <div id="tab-mock" class="tab-content hidden">
