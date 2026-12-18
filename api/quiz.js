@@ -65,10 +65,11 @@ export default async function handler(req, res) {
 
         async function callGemini(textPrompt, jsonMode = false) {
       // 一覧取得の通信を省き、高速・高精度モデルを直接順番に試行する
-      const models = [
+            const models = [
         "models/gemini-2.5-flash",
         "models/gemini-2.5-flash-lite",
-        "models/gemini-2.0-flash"
+        "models/gemini-flash-latest",
+        "models/gemini-flash-lite-latest"
       ];
       let lastError = "AI応答エラー";
 
