@@ -234,27 +234,41 @@
   <!-- 2. 模擬試験（タイマーなし） -->
   <div id="tab-mock" class="tab-content hidden">
     <div class="card">
-      <h2>📝 本試験形式 模擬試験（マイペース演習）</h2>
-      <p style="font-size:0.86rem; color:var(--muted); margin-bottom:12px;">
-        実際のJLPTの出題順序（文字・語彙 → 文法・読解 → 聴解）通りにAIが問題を作成し、合格ライン到達度を判定します。
+      <h2>📝 本試験形式 模擬試験</h2>
+      <p style="font-size:0.85rem; color:var(--muted); margin-bottom:12px;">
+        本番の試験構成（文字・語彙 → 文法 → 読解 → 聴解）を再現し、高配点大問の重み付けとセクション別基準点（足切りライン）で合否を判定します。
       </p>
       <div class="form-group">
-        <label>受験レベル</label>
+        <label>受験レベルを選んでください</label>
         <select id="mock-level">
-          <option value="N3">JLPT N3 模擬試験（合格基準 95/180点）</option>
-          <option value="N4">JLPT N4 模擬試験（合格基準 90/180点）</option>
-          <option value="N2">JLPT N2 模擬試験（合格基準 90/180点）</option>
+          <option value="N3" selected>JLPT N3 模擬試験（合格基準 95 / 180点）</option>
+          <option value="N4">JLPT N4 模擬試験（合格基準 90 / 180点）</option>
+          <option value="N2">JLPT N2 模擬試験（合格基準 90 / 180点）</option>
         </select>
       </div>
-      <div class="form-group">
-        <label>試験セクション</label>
-        <select id="mock-sec">
-          <option value="文字・語彙">第1部：言語知識（文字・語彙）</option>
-          <option value="文法・読解">第2部：言語知識（文法）・読解</option>
-          <option value="聴解">第3部：聴解（音声再生テスト）</option>
-        </select>
+
+      <!-- メイン：本番縮小版・全35問総合模試 -->
+      <div style="background:#eff6ff; border:1px solid #93c5fd; border-radius:10px; padding:12px; margin-bottom:14px;">
+        <div style="font-weight:bold; color:#1e3a8a; font-size:0.95rem; margin-bottom:4px;">🏆 本番縮小版・総合模試（おすすめ）</div>
+        <div style="font-size:0.82rem; color:#475569; margin-bottom:10px;">
+          全35問（言語知識19問＋読解6問＋聴解10問）を本番の順番通りに出題し、<strong>180点満点・高配点反映・基準点判定</strong>を行います。
+        </div>
+        <button class="btn-ai" style="margin-top:0;" onclick="startFullMock()">🏆 総合模試を開始する（全35問・180点満点）</button>
       </div>
-      <button class="btn-primary" onclick="startMock()">📝 模擬試験を開始する</button>
+
+      <!-- サブ：従来のセクション別演習 -->
+      <details style="border:1px solid #cbd5e1; border-radius:10px; padding:10px 12px; background:#f8fafc;">
+        <summary style="font-weight:bold; color:#334155; font-size:0.9rem; cursor:pointer;">📚 セクション別テスト（パート単体で練習する）</summary>
+        <div class="form-group" style="margin-top:10px;">
+          <label>試験セクション</label>
+          <select id="mock-sec">
+            <option value="文字・語彙">第1部：言語知識（文字・語彙）</option>
+            <option value="文法・読解">第2部：言語知識（文法）・読解</option>
+            <option value="聴解">第3部：聴解（音声再生テスト）</option>
+          </select>
+        </div>
+        <button class="btn-primary" onclick="startMock()">📝 セクション別テストを開始する</button>
+      </details>
     </div>
   </div>
 
