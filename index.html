@@ -691,6 +691,8 @@
     document.getElementById("q-progress").textContent = `${currentIndex + 1} / ${questions.length}`;
         // 出題項目に応じた「答えを求める指示文」を自動生成して問題文の上に表示
     const itemLabel = (q.item || "") + " " + (q.g || "");
+    const isStarOrder = /組み立て|★/.test(itemLabel) || (q.q && q.q.includes("★"));
+
     let instruction = "次の問いの答えとして最もよいものを、1・2・3・4から一つ選びなさい。";
     if (/漢字読み/.test(itemLabel)) {
       instruction = "【　】の言葉の読み方として最もよいものを、1・2・3・4から一つ選びなさい。";
@@ -699,10 +701,10 @@
     } else if (/文脈規定|語形成/.test(itemLabel)) {
       instruction = "（　　　）に入れるのに最もよいものを、1・2・3・4から一つ選びなさい。";
     } else if (/言い換え/.test(itemLabel)) {
-      instruction = "（　　　）の言葉と意味が最も近いものを、1・2・3・4から一つ選びなさい。";
+      instruction = "【　】の言葉と意味が最も近いものを、1・2・3・4から一つ選びなさい。";
     } else if (/用法/.test(itemLabel)) {
       instruction = "次の言葉の使い方として最もよいものを、1・2・3・4から一つ選びなさい。";
-    } else if (/組み立て|★/.test(itemLabel) || (q.q && q.q.includes("★"))) {
+    } else if (isStarOrder) {
       instruction = "次の文の ★ に入る最もよいものを、1・2・3・4から一つ選びなさい。";
     } else if (/文法/.test(itemLabel)) {
       instruction = "次の文の（　　　）に入れるのに最もよいものを、1・2・3・4から一つ選びなさい。";
@@ -710,6 +712,16 @@
       instruction = "次の文章を読んで、後の問いに対する答えとして最もよいものを、1・2・3・4から一つ選びなさい。";
     } else if (/聴解|課題理解|ポイント理解|概要理解|発話表現|即時応答/.test(itemLabel)) {
       instruction = "音声を聞いて、質問の答えとして最もよいものを、1・2・3・4から一つ選びなさい。";
+    }
+
+    // 1. AIが問題文の中に重複して書いた指示文を自動削除する
+    let cleanQ = (q.q || "")
+      .replace(/^(次の文の|【\s*】の|（\s*）に|＿＿＿に)[^\n。]*選びなさい。\s*/g, "")
+      .trim();
+
+    // 2. 「文の組み立て★」以外の問題では、下線＿＿＿をすべて（　　　）に自動変換する
+    if (!isStarOrder) {
+      cleanQ = cleanQ.replace(/[_＿]{2,}/g, "（　　　）");
     }
 
     // 読解（長文・情報検索）の本文・チラシ枠レイアウトを自動生成
@@ -735,8 +747,7 @@
     document.getElementById("q-text").innerHTML =
       `<div style="font-size:0.86rem; font-weight:bold; color:#1d4ed8; background:#eff6ff; border-left:4px solid #2563eb; padding:6px 10px; border-radius:4px; margin-bottom:10px;">${instruction}</div>` +
       passageHtml +
-      `<div style="font-weight:bold; color:#0f172a;">${formatRubyText(q.q)}</div>`;
-
+      `<div style="font-weight:bold; color:#0f172a;">${formatRubyText(cleanQ)}</div>`;
 
     const audioBox = document.getElementById("audio-box");
     const scriptText = document.getElementById("script-text");
