@@ -306,7 +306,10 @@ export default async function handler(req, res) {
             return item;
           }
         }
-
+        // 「文の組み立て★」以外の問題では、下線（半角・全角）を必ず全角括弧（　　　）に統一する
+        if (item.q && !String(item.q).includes("★")) {
+          item.q = String(item.q).replace(/[_＿－ー―─]{2,}/g, "（　　　）");
+        }
         // 通常問題：answer_text（正解文字列）から正確なインデックス a をプログラムで逆算する
         const ansText = String(item.answer_text || "").trim();
         let foundIdx = item.o.indexOf(ansText);
