@@ -423,7 +423,7 @@
       <div class="level-judge-desc" id="level-judge-desc"></div>
     </div>
     <div class="score-circle">
-      <div style="font-size:0.9rem; color:var(--muted);">総合正答率（180点換算目安）</div>
+      <div id="res-label" style="font-size:0.9rem; color:var(--muted);">総合正答率（180点換算目安）</div>
       <div class="score-num" id="res-score">0%</div>
       <div id="res-detail" style="font-size:0.95rem; margin-top:4px;"></div>
     </div>
@@ -987,8 +987,17 @@
     document.getElementById("result-area").classList.remove("hidden");
     const pct = Math.round((score / questions.length) * 100);
     const estScore = Math.round((pct / 100) * 180);
-    document.getElementById("res-score").textContent = `${pct}%（約 ${estScore} / 180点）`;
-    document.getElementById("res-detail").textContent = `${questions.length}問中 ${score}問 正解！`;
+    const labelEl = document.getElementById("res-label");
+
+    if (currentMode === "mock") {
+      if (labelEl) labelEl.textContent = "総合正答率（180点換算目安）";
+      document.getElementById("res-score").textContent = `${pct}%（約 ${estScore} / 180点）`;
+      document.getElementById("res-detail").textContent = `${questions.length}問中 ${score}問 正解！`;
+    } else {
+      if (labelEl) labelEl.textContent = "今回の特訓スコア";
+      document.getElementById("res-score").textContent = `${score} / ${questions.length} 点`;
+      document.getElementById("res-detail").textContent = `${questions.length}問中 ${score}問 正解（正答率 ${pct}%）`;
+    }
 
     const judgeBox = document.getElementById("level-judge-box");
     const jTitle = document.getElementById("level-judge-title");
