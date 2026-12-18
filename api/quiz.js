@@ -312,9 +312,11 @@ export default async function handler(req, res) {
           return item;
         }
 
-        // 1. 「文の組み立て★」以外の問題では、下線や横棒をすべて全角括弧（　　　）に統一する
+        // 1. 「文の組み立て★」以外の問題では、下線や変な括弧（例：（ s ））をすべて綺麗な全角括弧（　　　）に統一する
         if (item.q && !String(item.q).includes("★")) {
-          item.q = String(item.q).replace(/[_＿－ー―─\-]{2,}/g, "（　　　）");
+          item.q = String(item.q)
+            .replace(/[_＿－ー―─\-]{2,}/g, "（　　　）")
+            .replace(/[\(（][\s　a-zA-Zａ-ｚＡ-Ｚ0-9０-９]{0,2}[\)）]/g, "（　　　）");
         }
 
         // 2. 「漢字読み・表記・言い換え」で問題文に【】が抜けている場合、自動補完＆内部のふりがなを除去する
