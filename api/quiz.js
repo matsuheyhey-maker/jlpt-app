@@ -310,6 +310,23 @@ export default async function handler(req, res) {
         if (item.q && !String(item.q).includes("★")) {
           item.q = String(item.q).replace(/[_＿－ー―─]{2,}/g, "（　　　）");
         }
+        // 「漢字読み・表記・言い換え」で問題文に【】が抜けている場合、自動検出して【】で囲み、内部のふりがなを除去する
+        const itemStr = String(item.item || "");
+        if (item.q && /漢字読み|表記|言い換え/.test(itemStr)) {
+          if (!String(item.q).includes("【")) {
+            // 解説文中の「〇〇」から対象語句を抽出して問題文中の該当語を【】で囲む
+            const expMatches = String(item.e || "").match(/「([^「」]{1,10})」/g) || [];
+            for (const m of expMatches) {
+              const word = m.replace(/[「」]/g, "");
+              if (word && !item.o.includes(word) && String(item.q).includes(word)) {
+                item.q = String(item.q).replace(word, `【${word}】`);
+                break;
+              }
+            }
+          }
+          // 【】の中にうっかりふりがなが付いていたら必ず削除する（例：【都合（つごう）】→【都合】）
+          item.q = String(item.q).replace(/【([^】\(（]+)[\(（][^\)）]+[\)）】]/g, "【$1】");
+        }
         // 通常問題：answer_text（正解文字列）から正確なインデックス a をプログラムで逆算する
         const ansText = String(item.answer_text || "").trim();
         let foundIdx = item.o.indexOf(ansText);
