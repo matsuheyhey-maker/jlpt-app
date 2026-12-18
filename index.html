@@ -1064,51 +1064,107 @@
     const estScore = Math.round((pct / 100) * 180);
     const labelEl = document.getElementById("res-label");
 
-    if (currentMode === "mock") {
-      if (labelEl) labelEl.textContent = "総合正答率（180点換算目安）";
-      document.getElementById("res-score").textContent = `${pct}%（約 ${estScore} / 180点）`;
+    if (currentMode === "full_mock") {
+      // 高配点大問（長文・統合・主張・情報検索・課題理解・ポイント理解・概要理解・★並べ替え・語形成・用法）に重み付けして180点満点を算出
+      const targetLv = document.getElementById("mock-level").value;
+      const getWeight = (q) => {
+        const key = (q.item || "") + " " + (q.g || "");
+        if (/長文|統合理解|主張理解|情報検索/.test(key)) return 3.2; // 読解の後半高配点大問
+        if (/読解|短文|中文/.test(key)) return 2.4;                  // 読解の基本大問
+        if (/課題理解|ポイント理解|概要理解/.test(key)) return 2.2;  // 聴解の高配点大問
+        if (/聴解|発話表現|即時応答/.test(key)) return 1.5;          // 聴解の基本大問
+        if (/組み立て|★|文章の文法|語形成|用法/.test(key)) return 1.4; // 言語知識の差がつく大問
+        return 1.0;                                                  // 言語知識の基本大問
+      };
+
+      const secStats = { lang: { wOk: 0, wAll: 0 }, read: { wOk: 0, wAll: 0 }, listen: { wOk: 0, wAll: 0 } };
+      questions.forEach(q => {
+        const w = getWeight(q);
+        const g = q.g || "";
+        const bucket = /聴解/.test(g) ? secStats.listen : /読解/.test(g) ? secStats.read : secStats.lang;
+        bucket.wAll += w;
+        if (q.isCorrect) bucket.wOk += w;
+      });
+
+      const langPt = secStats.lang.wAll ? Math.round((secStats.lang.wOk / secStats.lang.wAll) * 60) : 0;
+      const readPt = secStats.read.wAll ? Math.round((secStats.read.wOk / secStats.read.wAll) * 60) : 0;
+      const listenPt = secStats.listen.wAll ? Math.round((secStats.listen.wOk / secStats.listen.wAll) * 60) : 0;
+      const totalPt = langPt + readPt + listenPt;
+
+      if (labelEl) labelEl.textContent = `JLPT ${targetLv} 本番縮小模試（重み付け換算スコア）`;
+      document.getElementById("res-score").textContent = `${totalPt} / 180 点`;
+      document.getElementById("res-detail").textContent =
+        `言語知識 ${langPt}/60点 ・ 読解 ${readPt}/60点 ・ 聴解 ${listenPt}/60点（${questions.length}問中 ${score}問正解）`;
+
+      const judgeBox = document.getElementById("level-judge-box");
+      const jTitle = document.getElementById("level-judge-title");
+      const jDesc = document.getElementById("level-judge-desc");
+      judgeBox.classList.remove("hidden");
+
+      const passLine = targetLv === "N3" ? 95 : 90;
+      const cutOffFail = targetLv === "N2"
+        ? (langPt < 19 || readPt < 19 || listenPt < 19)
+        : ((langPt + readPt) < 38 || listenPt < 19);
+
+      if (totalPt >= passLine && !cutOffFail) {
+        jTitle.textContent = `🎉 総合模試判定：【${targetLv} 合格圏内】`;
+        jDesc.textContent = `総合得点（${totalPt}点）が合格基準（${passLine}点）を上回り、すべての部門で基準点（足切りライン）をクリアしています！`;
+      } else if (totalPt >= passLine && cutOffFail) {
+        jTitle.textContent = `⚠️ 総合模試判定：【不合格（基準点未達）】`;
+        jDesc.textContent = `総合点は${totalPt}点で基準を超えましたが、19点未満（N4/N3の言語・読解は38点未満）の部門があるため、本番ルールでは不合格となります。弱い部門をAI特訓で補強しましょう。`;
+      } else {
+        jTitle.textContent = `🔥 総合模試判定：【合格まであと ${passLine - totalPt} 点】`;
+        jDesc.textContent = `合格基準（${passLine}点）まであと少しです。特に配点の高い「読解・聴解」と下の正答率が低い項目を特訓しましょう！`;
+      }
+    } else if (currentMode === "mock") {
+      if (labelEl) labelEl.textContent = "セクション別正答率（60点換算目安）";
+      const secPt = Math.round((pct / 100) * 60);
+      document.getElementById("res-score").textContent = `${pct}%（約 ${secPt} / 60点）`;
       document.getElementById("res-detail").textContent = `${questions.length}問中 ${score}問 正解！`;
+
+      const judgeBox = document.getElementById("level-judge-box");
+      const jTitle = document.getElementById("level-judge-title");
+      const jDesc = document.getElementById("level-judge-desc");
+      judgeBox.classList.remove("hidden");
+      const targetLv = document.getElementById("mock-level").value;
+      if (secPt >= 30) {
+        jTitle.textContent = `🎉 セクション判定：【${targetLv}】合格ペース！`;
+        jDesc.textContent = `部門基準点（19点）を大きく上回っています。次は全35問の総合模試にも挑戦しましょう！`;
+      } else {
+        jTitle.textContent = `🔥 セクション判定：【${targetLv}】あと少し！`;
+        jDesc.textContent = `部門基準点（19点）〜合格水準（30点）を目指して、間違えた項目をAI特訓で復習しましょう。`;
+      }
     } else {
       if (labelEl) labelEl.textContent = "今回の特訓スコア";
       document.getElementById("res-score").textContent = `${score} / ${questions.length} 点`;
       document.getElementById("res-detail").textContent = `${questions.length}問中 ${score}問 正解（正答率 ${pct}%）`;
-    }
 
-    const judgeBox = document.getElementById("level-judge-box");
-    const jTitle = document.getElementById("level-judge-title");
-    const jDesc = document.getElementById("level-judge-desc");
-    judgeBox.classList.remove("hidden");
+      const judgeBox = document.getElementById("level-judge-box");
+      const jTitle = document.getElementById("level-judge-title");
+      const jDesc = document.getElementById("level-judge-desc");
+      judgeBox.classList.remove("hidden");
 
-    if (currentMode === "diag") {
-      const n2Rate = levelStats.N2.total ? levelStats.N2.ok / levelStats.N2.total : 0;
-      const n3Rate = levelStats.N3.total ? levelStats.N3.ok / levelStats.N3.total : 0;
-      const n4Rate = levelStats.N4.total ? levelStats.N4.ok / levelStats.N4.total : 0;
-      if (n2Rate >= 0.5 && n3Rate >= 0.5) {
-        jTitle.textContent = "🏆 診断結果：あなたは JLPT N2 相当レベルです！";
-        jDesc.textContent = "中上級レベルの語彙・文法力が身についています。N2合格に向けて長文読解・聴解の精度をさらに高めましょう。";
-      } else if (n3Rate >= 0.5 && n4Rate >= 0.5) {
-        jTitle.textContent = "🎯 診断結果：あなたは JLPT N3 相当レベルです！";
-        jDesc.textContent = "日常会話・中級文法の基礎がしっかりしています。N3合格圏内、またはN2へのステップアップを目指せる実力です。";
-      } else if (n4Rate >= 0.5) {
-        jTitle.textContent = "📘 診断結果：あなたは JLPT N4 相当レベルです！";
-        jDesc.textContent = "基礎的な日本語力はバッチリです。次はN3レベルの接続表現や語彙を増やしていきましょう。";
+      if (currentMode === "diag") {
+        const n2Rate = levelStats.N2.total ? levelStats.N2.ok / levelStats.N2.total : 0;
+        const n3Rate = levelStats.N3.total ? levelStats.N3.ok / levelStats.N3.total : 0;
+        const n4Rate = levelStats.N4.total ? levelStats.N4.ok / levelStats.N4.total : 0;
+        if (n2Rate >= 0.5 && n3Rate >= 0.5) {
+          jTitle.textContent = "🏆 診断結果：あなたは JLPT N2 相当レベルです！";
+          jDesc.textContent = "中上級レベルの語彙・文法力が身についています。N2合格に向けて長文読解・聴解の精度をさらに高めましょう。";
+        } else if (n3Rate >= 0.5 && n4Rate >= 0.5) {
+          jTitle.textContent = "✨ 診断結果：あなたは JLPT N3 相当レベルです！";
+          jDesc.textContent = "日常会話・中級文法の基礎がしっかりしています。N3合格圏内、またはN2へのステップアップを目指せる実力です。";
+        } else if (n4Rate >= 0.5) {
+          jTitle.textContent = "📘 診断結果：あなたは JLPT N4 相当レベルです！";
+          jDesc.textContent = "基礎的な日本語力はバッチリです。次はN3レベルの接続表現や語彙を増やしていきましょう。";
+        } else {
+          jTitle.textContent = "🌱 診断結果：N4 基礎固めスタートレベルです！";
+          jDesc.textContent = "まずはN4の基本漢字・基本文型から復習帳を使って少しずつ定着させていきましょう！";
+        }
       } else {
-        jTitle.textContent = "🌱 診断結果：N4 基礎固めスタートレベルです！";
-        jDesc.textContent = "まずはN4の基本漢字・基本文型から復習帳を使って少しずつ定着させていきましょう！";
+        jTitle.textContent = pct >= 80 ? "🌟 素晴らしい正答率です！" : pct >= 50 ? "👍 順調に力がついています！" : "🔥 復習帳で苦手を克服しましょう！";
+        jDesc.textContent = "間違えた問題は自動的に「弱点復習帳」に保存されています。";
       }
-    } else if (currentMode === "mock") {
-      const targetLv = document.getElementById("mock-level").value;
-      const passLine = targetLv === "N3" ? 95 : 90;
-      if (estScore >= passLine) {
-        jTitle.textContent = `🎉 模擬試験判定：【${targetLv} 合格圏内！】`;
-        jDesc.textContent = `合格基準（${passLine}点）を上回るペースです！本番でもこの調子で弱点をなくしていきましょう。`;
-      } else {
-        jTitle.textContent = `🔥 模擬試験判定：【${targetLv} 合格まであと一歩！】`;
-        jDesc.textContent = `合格基準（${passLine}点）まであと約 ${passLine - estScore} 点です。下の正答率が低い項目をAIピンポイントで特訓しましょう。`;
-      }
-    } else {
-      jTitle.textContent = pct >= 80 ? "🌟 素晴らしい正答率です！" : pct >= 50 ? "👍 順調に力がついています！" : "💪 復習帳で苦手を克服しましょう！";
-      jDesc.textContent = "間違えた問題は自動的に「弱点復習帳」に保存されています。";
     }
 
     const breakdown = document.getElementById("res-breakdown");
