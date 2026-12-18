@@ -65,12 +65,13 @@ export default async function handler(req, res) {
 
         async function callGemini(textPrompt, jsonMode = false) {
       // 一覧取得の通信を省き、高速・高精度モデルを直接順番に試行する
-            const models = [
-        "models/gemini-2.5-flash",
+      const models = [
         "models/gemini-2.5-flash-lite",
-        "models/gemini-flash-latest",
-        "models/gemini-flash-lite-latest"
+        "models/gemini-2.5-flash",
+        "models/gemini-flash-lite-latest",
+        "models/gemini-flash-latest"
       ];
+
       let lastError = "AI応答エラー";
 
       for (let i = 0; i < models.length; i++) {
@@ -246,11 +247,12 @@ export default async function handler(req, res) {
     } else {
       const lv = body.lv || "N4〜N2ミックス";
       const gn = body.gn || "全ジャンル";
+      const qCount = Math.min(body.count || 3, 5);
       const isListening = /聴解|課題理解|ポイント理解|概要理解|発話表現|即時応答/.test(gn);
 
       if (isListening) {
         prompt =
-          "あなたはJLPT（日本語能力試験）の聴解問題作成者です。レベル「" + lv + "」、出題形式「" + gn + "」の聴解4択問題を4問作成してください。\n" +
+          "あなたはJLPT（日本語能力試験）の聴解問題作成者です。レベル「" + lv + "」、出題形式「" + gn + "」の聴解4択問題を" + qCount + "問作成してください。\n" +
           "【厳守事項】\n" +
           "1. 文字・語彙・漢字読み・文法問題は絶対に作らないこと。必ずすべての問題の g を「聴解」、item を「" + gn + "」にすること。\n" +
           "2. すべての問題の audio に、自然な日本語の会話スクリプト（例：「男：すみません、資料のコピーは終わりましたか。\\n女：あ、すみません。今コピー機が混んでいて、あと5分ほどかかります。\\n男：わかりました。じゃあ先に会議室に行っていますね。」）を必ず入れること（audioにはふりがな括弧を絶対に入れないこと）。\n" +
@@ -260,12 +262,13 @@ export default async function handler(req, res) {
           "JSON配列のみ出力:" + jsonSchema;
       } else {
         prompt =
-          "JLPT対策4択問題を4問作成。レベル「" + lv + "」、出題項目「" + gn + "」。\n" +
+          "JLPT対策4択問題を" + qCount + "問作成。レベル「" + lv + "」、出題項目「" + gn + "」。\n" +
           "【重要】指定された出題項目「" + gn + "」以外のジャンル（勝手に漢字読みに変える等）は絶対に出題しないこと。\n" +
           baseRule + verifyRule + getRubyRule(lv) +
           "★並べ替えや情報検索ポスターも対象なら再現。JSON配列のみ出力:" + jsonSchema;
       }
     }
+
 
     const rawOutput = await callGemini(prompt, true);
     const jsonMatch = rawOutput.match(/\[[\s\S]*\]/);
