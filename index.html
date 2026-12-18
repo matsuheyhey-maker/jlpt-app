@@ -593,11 +593,12 @@
     return data;
   }
 
-  function startPractice() {
+ function startPractice() {
     loadQuiz({
       action: "generate",
       lv: document.getElementById("prac-level").value,
-      gn: document.getElementById("prac-genre").value
+      gn: document.getElementById("prac-genre").value,
+      count: 1
     }, "practice");
   }
 
@@ -654,6 +655,20 @@
       currentMode = mode;
       document.getElementById("loading-area").classList.add("hidden");
       beginQuizSession();
+　　　// 1問目を解いている間に、裏側で残りの3問を追加生成して合流させる
+      if (payload.action === "generate" && payload.count === 1) {
+        const bgPayload = Object.assign({}, payload, { count: 3 });
+        callQuizAPI(bgPayload).then(moreData => {
+          if (Array.isArray(moreData) && moreData.length > 0 && currentMode === "practice") {
+            const added = moreData.map(q => shuffleQuestionOptions(q));
+            questions = questions.concat(added);
+            const progEl = document.getElementById("q-progress");
+            if (progEl) {
+              progEl.textContent = `${currentIndex + 1} / ${questions.length}`;
+            }
+          }
+        }).catch(() => {});
+      }      
     } catch (err) {
       document.getElementById("loading-area").classList.add("hidden");
       switchTab(mode);
