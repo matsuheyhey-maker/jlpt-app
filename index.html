@@ -629,6 +629,67 @@
     if (sec === "聴解") guide = "課題理解2問、ポイント理解2問、概要理解2問、発話表現2問、即時応答2問";
     loadQuiz({ action: "mock_block", lv, sec, count: 10, guide }, "mock");
   }
+  // 本番縮小版・全35問総合模試（添付問題数比率＋高配点ウエイト反映＋基準点判定）
+  async function startFullMock() {
+    const lv = document.getElementById("mock-level").value;
+    const plans = {
+      N2: [
+        { sec: "文字・語彙", count: 11, guide: "漢字読み2問、表記2問、語形成2問、文脈規定2問、言い換え類義2問、用法1問" },
+        { sec: "文法", count: 8, guide: "文の文法1を4問、★並べ替え2問、文章の文法2問" },
+        { sec: "読解", count: 6, guide: "内容理解（短文）1問、内容理解（中文）2問、統合理解1問、主張理解（長文）1問、情報検索1問" },
+        { sec: "聴解", count: 10, guide: "課題理解2問、ポイント理解2問、概要理解2問、即時応答3問、統合理解1問" }
+      ],
+      N3: [
+        { sec: "文字・語彙", count: 11, guide: "漢字読み3問、表記2問、文脈規定3問、言い換え類義2問、用法1問" },
+        { sec: "文法", count: 8, guide: "文の文法1を4問、★並べ替え2問、文章の文法2問" },
+        { sec: "読解", count: 6, guide: "内容理解（短文）2問、内容理解（中文）2問、内容理解（長文）1問、情報検索1問" },
+        { sec: "聴解", count: 10, guide: "課題理解2問、ポイント理解2問、概要理解1問、発話表現2問、即時応答3問" }
+      ],
+      N4: [
+        { sec: "文字・語彙", count: 11, guide: "漢字読み3問、表記2問、文脈規定4問、言い換え類義2問" },
+        { sec: "文法", count: 8, guide: "文の文法1を5問、★並べ替え2問、文章の文法1問" },
+        { sec: "読解", count: 6, guide: "内容理解（短文）2問、内容理解（中文）3問、情報検索1問" },
+        { sec: "聴解", count: 10, guide: "課題理解3問、ポイント理解3問、発話表現2問、即時応答2問" }
+      ]
+    };
+
+    const blocks = plans[lv] || plans.N3;
+    const loading = document.getElementById("loading-area");
+    document.querySelectorAll(".tab-content").forEach(el => el.classList.add("hidden"));
+    document.getElementById("result-area").classList.add("hidden");
+    document.getElementById("quiz-area").classList.add("hidden");
+    loading.classList.remove("hidden");
+
+    try {
+      // まず第1ブロック（文字・語彙11問）を取得して即スタート
+      const firstRaw = await callQuizAPI({ action: "mock_block", lv, sec: blocks[0].sec, count: blocks[0].count, guide: blocks[0].guide });
+      if (!Array.isArray(firstRaw) || firstRaw.length === 0) throw new Error("模試データの作成に失敗しました");
+
+      questions = firstRaw.map(q => Object.assign(shuffleQuestionOptions(q), { mockLv: lv, userAns: -1 }));
+      currentMode = "full_mock";
+      loading.classList.add("hidden");
+      beginQuizSession();
+
+      // 解いている間に裏側で残りの3ブロック（文法→読解→聴解）を順番に合流させる
+      (async () => {
+        for (let i = 1; i < blocks.length; i++) {
+          if (currentMode !== "full_mock") break;
+          try {
+            const nextRaw = await callQuizAPI({ action: "mock_block", lv, sec: blocks[i].sec, count: blocks[i].count, guide: blocks[i].guide });
+            if (Array.isArray(nextRaw) && nextRaw.length > 0 && currentMode === "full_mock") {
+              const added = nextRaw.map(q => Object.assign(shuffleQuestionOptions(q), { mockLv: lv, userAns: -1 }));
+              questions = questions.concat(added);
+              const progEl = document.getElementById("q-progress");
+              if (progEl) progEl.textContent = `${currentIndex + 1} / ${questions.length}`;
+            }
+          } catch (e) {}
+        }
+      })();
+    } catch (err) {
+      loading.classList.add("hidden");
+      alert("模試開始エラー: " + err.message);
+    }
+  }
 
   function startDiag() {
     loadQuiz({ action: "diag_block", sec: document.getElementById("diag-sec").value }, "diag");
