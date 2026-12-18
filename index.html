@@ -306,24 +306,36 @@
     <!-- 5. 得意・苦手レーダーグラフ分析 -->
   <div id="tab-stats" class="tab-content hidden">
     <div class="card">
-      <h2>📊 得意・苦手分野 レーダーチャート</h2>
-      <p style="font-size:0.85rem; color:var(--muted); margin-bottom:12px;">
-        これまでの演習結果から、レベル別・分野別のバランスを自動分析します。
+      <h2>📊 レベル別・4技能レーダーチャート</h2>
+      <p style="font-size:0.85rem; color:var(--muted); margin-bottom:14px;">
+        N4・N3・N2それぞれの<strong>文字・語彙／文法／読解／聴解</strong>のバランスを一覧で比較できます。
       </p>
-      <div class="form-group">
-        <label>表示するレベル</label>
-        <select id="radar-level-filter" onchange="renderRadarChart()">
-          <option value="ALL">全レベル総合（N4〜N2）</option>
-          <option value="N4">JLPT N4 のみ</option>
-          <option value="N3">JLPT N3 のみ</option>
-          <option value="N2">JLPT N2 のみ</option>
-        </select>
+
+      <div style="border:1px solid #cbd5e1; border-radius:12px; padding:14px; margin-bottom:16px; background:#ffffff;">
+        <h3 style="margin:0 0 8px 0; color:#1d4ed8; font-size:1.05rem;">📘 JLPT N4 分析</h3>
+        <div style="text-align:center;">
+          <canvas id="radar-canvas-N4" width="320" height="300" style="max-width:100%;"></canvas>
+        </div>
+        <div id="radar-summary-N4" style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 12px; margin-top:8px; font-size:0.9rem;"></div>
       </div>
-      <div style="text-align:center; margin: 10px 0;">
-        <canvas id="radar-canvas" width="320" height="320" style="max-width:100%;"></canvas>
+
+      <div style="border:1px solid #cbd5e1; border-radius:12px; padding:14px; margin-bottom:16px; background:#ffffff;">
+        <h3 style="margin:0 0 8px 0; color:#047857; font-size:1.05rem;">📗 JLPT N3 分析</h3>
+        <div style="text-align:center;">
+          <canvas id="radar-canvas-N3" width="320" height="300" style="max-width:100%;"></canvas>
+        </div>
+        <div id="radar-summary-N3" style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 12px; margin-top:8px; font-size:0.9rem;"></div>
       </div>
-      <div id="radar-summary" style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:10px; padding:14px; margin-top:12px; font-size:0.92rem;"></div>
-      <button class="btn-outline" style="margin-top:12px;" onclick="resetAllStats()">分析データをリセットする</button>
+
+      <div style="border:1px solid #cbd5e1; border-radius:12px; padding:14px; margin-bottom:16px; background:#ffffff;">
+        <h3 style="margin:0 0 8px 0; color:#b45309; font-size:1.05rem;">📙 JLPT N2 分析</h3>
+        <div style="text-align:center;">
+          <canvas id="radar-canvas-N2" width="320" height="300" style="max-width:100%;"></canvas>
+        </div>
+        <div id="radar-summary-N2" style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 12px; margin-top:8px; font-size:0.9rem;"></div>
+      </div>
+
+      <button class="btn-outline" style="margin-top:8px;" onclick="resetAllStats()">分析データをリセットする</button>
     </div>
   </div>
     <!-- 6. 会話練習（ロールプレイ ＆ AIおしゃべり添削） -->
@@ -1185,60 +1197,57 @@
   function closeResult() {
     switchTab(currentMode);
   }
-    const emptyCats = () => ({
+   const emptyCats = () => ({
     "文字・語彙": { ok: 0, total: 0 },
     "文法": { ok: 0, total: 0 },
     "読解": { ok: 0, total: 0 },
-    "聴解": { ok: 0, total: 0 },
-    "応用・総合": { ok: 0, total: 0 }
+    "聴解": { ok: 0, total: 0 }
   });
 
   let levelRadarStats = JSON.parse(localStorage.getItem("jlpt_radar_v2") || "null") || {
-    ALL: emptyCats(), N4: emptyCats(), N3: emptyCats(), N2: emptyCats()
+    N4: emptyCats(), N3: emptyCats(), N2: emptyCats()
   };
 
   function recordRadarStat(genre, isCorrect, levelStr) {
-    let cat = "応用・総合";
+    let cat = "";
     if (/文字|語彙|漢字|表記|語形成|文脈|言い換え|用法/.test(genre)) cat = "文字・語彙";
     else if (/文法|組み立て/.test(genre)) cat = "文法";
-    else if (/読解|内容理解|統合|情報検索/.test(genre)) cat = "読解";
+    else if (/読解|内容理解|統合|主張|情報検索/.test(genre)) cat = "読解";
     else if (/聴解|課題|ポイント|概要|発話|即時/.test(genre)) cat = "聴解";
+    if (!cat) return;
 
-    const lvMatch = (levelStr || "").toUpperCase().match(/N[234]/);
-    const targetLevels = lvMatch ? ["ALL", lvMatch[0]] : ["ALL"];
+    const upperLv = (levelStr || "").toUpperCase();
+    const lv = upperLv.includes("N4") ? "N4" : upperLv.includes("N3") ? "N3" : upperLv.includes("N2") ? "N2" : "";
+    if (!lv) return;
 
-    targetLevels.forEach(lv => {
-      if (!levelRadarStats[lv]) levelRadarStats[lv] = emptyCats();
-      levelRadarStats[lv][cat].total++;
-      if (isCorrect) levelRadarStats[lv][cat].ok++;
-      if (cat !== "応用・総合") {
-        levelRadarStats[lv]["応用・総合"].total++;
-        if (isCorrect) levelRadarStats[lv]["応用・総合"].ok++;
-      }
-    });
+    if (!levelRadarStats[lv]) levelRadarStats[lv] = emptyCats();
+    if (!levelRadarStats[lv][cat]) levelRadarStats[lv][cat] = { ok: 0, total: 0 };
+    levelRadarStats[lv][cat].total++;
+    if (isCorrect) levelRadarStats[lv][cat].ok++;
     localStorage.setItem("jlpt_radar_v2", JSON.stringify(levelRadarStats));
   }
 
-  function renderRadarChart() {
-    const canvas = document.getElementById("radar-canvas");
-    if (!canvas) return;
-    const filterEl = document.getElementById("radar-level-filter");
-    const selLv = filterEl ? filterEl.value : "ALL";
-    const currentStats = levelRadarStats[selLv] || emptyCats();
+  function renderSingleLevelRadar(lv, fillRgba, strokeHex) {
+    const canvas = document.getElementById("radar-canvas-" + lv);
+    const sumBox = document.getElementById("radar-summary-" + lv);
+    if (!canvas || !sumBox) return;
 
+    const currentStats = levelRadarStats[lv] || emptyCats();
     const ctx = canvas.getContext("2d");
     const w = canvas.width, h = canvas.height;
-    const cx = w / 2, cy = h / 2, r = 90;
+    const cx = w / 2, cy = h / 2, r = 82;
     ctx.clearRect(0, 0, w, h);
 
-    const labels = ["文字・語彙", "文法", "読解", "聴解", "応用・総合"];
-    const rates = labels.map(k => currentStats[k].total > 0 ? currentStats[k].ok / currentStats[k].total : 0);
+    // 4軸のひし形（◇）：上=文字・語彙、右=文法、下=読解、左=聴解
+    const labels = ["文字・語彙", "文法", "読解", "聴解"];
+    const rates = labels.map(k => (currentStats[k] && currentStats[k].total > 0) ? currentStats[k].ok / currentStats[k].total : 0);
 
+    // 5段階のひし形グリッド線
     for (let step = 1; step <= 5; step++) {
       ctx.beginPath();
       const sr = (r * step) / 5;
-      for (let i = 0; i < 5; i++) {
-        const ang = (Math.PI * 2 * i) / 5 - Math.PI / 2;
+      for (let i = 0; i < 4; i++) {
+        const ang = (Math.PI * 2 * i) / 4 - Math.PI / 2;
         const x = cx + sr * Math.cos(ang), y = cy + sr * Math.sin(ang);
         i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
       }
@@ -1247,42 +1256,43 @@
       ctx.stroke();
     }
 
+    // 4方向の軸線とラベル
     ctx.font = "bold 12px sans-serif";
     ctx.fillStyle = "#1e293b";
     ctx.textAlign = "center";
-    for (let i = 0; i < 5; i++) {
-      const ang = (Math.PI * 2 * i) / 5 - Math.PI / 2;
+    for (let i = 0; i < 4; i++) {
+      const ang = (Math.PI * 2 * i) / 4 - Math.PI / 2;
       ctx.beginPath();
       ctx.moveTo(cx, cy);
       ctx.lineTo(cx + r * Math.cos(ang), cy + r * Math.sin(ang));
       ctx.strokeStyle = "#cbd5e1";
       ctx.stroke();
 
-      const lx = cx + (r + 28) * Math.cos(ang);
-      const ly = cy + (r + 28) * Math.sin(ang) + 4;
+      const lx = cx + (r + 34) * Math.cos(ang);
+      const ly = cy + (r + 22) * Math.sin(ang) + 4;
       const pctText = Math.round(rates[i] * 100) + "%";
       ctx.fillText(`${labels[i]}(${pctText})`, lx, ly);
     }
 
+    // データ領域のひし形描画
     ctx.beginPath();
-    for (let i = 0; i < 5; i++) {
-      const ang = (Math.PI * 2 * i) / 5 - Math.PI / 2;
-      const vr = Math.max(0.08, rates[i]) * r;
+    for (let i = 0; i < 4; i++) {
+      const ang = (Math.PI * 2 * i) / 4 - Math.PI / 2;
+      const vr = Math.max(0.06, rates[i]) * r;
       const x = cx + vr * Math.cos(ang), y = cy + vr * Math.sin(ang);
       i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
     }
     ctx.closePath();
-    ctx.fillStyle = "rgba(37, 99, 235, 0.28)";
+    ctx.fillStyle = fillRgba;
     ctx.fill();
-    ctx.strokeStyle = "#2563eb";
+    ctx.strokeStyle = strokeHex;
     ctx.lineWidth = 2.5;
     ctx.stroke();
 
-    const activeCats = ["文字・語彙", "文法", "読解", "聴解"].filter(k => currentStats[k].total > 0);
-    const sumBox = document.getElementById("radar-summary");
-    const lvLabel = selLv === "ALL" ? "全レベル総合" : `JLPT ${selLv}`;
+    // サマリー分析文
+    const activeCats = labels.filter(k => currentStats[k] && currentStats[k].total > 0);
     if (activeCats.length === 0) {
-      sumBox.innerHTML = `【${lvLabel}】の解答データがまだありません。問題を解くとここに得意・苦手分野が表示されます！`;
+      sumBox.innerHTML = `<span style="color:#64748b;">まだ演習データがありません（0問）。問題を解くと得意・苦手分野が表示されます。</span>`;
       return;
     }
     activeCats.sort((a, b) => (currentStats[b].ok / currentStats[b].total) - (currentStats[a].ok / currentStats[a].total));
@@ -1291,21 +1301,24 @@
     const bestPct = Math.round((currentStats[best].ok / currentStats[best].total) * 100);
     const worstPct = Math.round((currentStats[worst].ok / currentStats[worst].total) * 100);
 
-    sumBox.innerHTML = `
-      <div style="font-weight:bold; margin-bottom:8px; color:var(--primary);">【${lvLabel} の分析結果】</div>
-      <div style="margin-bottom:6px;">🌟 <strong>一番の得意分野：</strong><span style="color:var(--success); font-weight:bold;">${best}（正答率 ${bestPct}%）</span></div>
-      <div>🔥 <strong>重点強化したい苦手分野：</strong><span style="color:var(--danger); font-weight:bold;">${worst}（正答率 ${worstPct}%）</span></div>
-    `;
+    sumBox.innerHTML =
+      `<div>🌟 得意分野：<strong>${best}</strong>（正答率 ${bestPct}% / ${currentStats[best].ok}勝${currentStats[best].total - currentStats[best].ok}敗）</div>` +
+      `<div style="margin-top:4px;">🔥 重点強化：<strong>${worst}</strong>（正答率 ${worstPct}% / ${currentStats[worst].ok}勝${currentStats[worst].total - currentStats[worst].ok}敗）</div>`;
+  }
+
+  function renderRadarChart() {
+    renderSingleLevelRadar("N4", "rgba(37, 99, 235, 0.25)", "#2563eb");
+    renderSingleLevelRadar("N3", "rgba(5, 150, 105, 0.25)", "#059669");
+    renderSingleLevelRadar("N2", "rgba(217, 119, 6, 0.25)", "#d97706");
   }
 
   function resetAllStats() {
     if (confirm("すべてのレベル別レーダーチャートデータをリセットしますか？")) {
-      levelRadarStats = { ALL: emptyCats(), N4: emptyCats(), N3: emptyCats(), N2: emptyCats() };
+      levelRadarStats = { N4: emptyCats(), N3: emptyCats(), N2: emptyCats() };
       localStorage.setItem("jlpt_radar_v2", JSON.stringify(levelRadarStats));
       renderRadarChart();
     }
   }
-
   renderRadarChart();
       // 年齢・性別・服装・表情から0.01秒で人物アバター(SVG)を生成するエンジン
     // 日本人の顔立ち・肌色・髪型・服装・表情・ポーズを描画するSVGアバター生成エンジン
